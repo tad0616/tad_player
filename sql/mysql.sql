@@ -16,7 +16,8 @@ CREATE TABLE `tad_player` (
   `content` text NOT NULL,
   `youtube` varchar(255) NOT NULL default '',
   `logo` varchar(255) NOT NULL default '',
-  PRIMARY KEY (`psn`)
+  PRIMARY KEY (`psn`),
+  KEY `pcsn_sort` (`pcsn`, `sort`)
 ) ENGINE = MyISAM DEFAULT CHARSET = utf8;
 
 CREATE TABLE `tad_player_cate` (
@@ -28,7 +29,8 @@ CREATE TABLE `tad_player_cate` (
   `sort` smallint(5) unsigned NOT NULL default '0',
   `width` smallint(5) unsigned NOT NULL default '0',
   `height` smallint(5) unsigned NOT NULL default '0',
-  PRIMARY KEY (`pcsn`)
+  PRIMARY KEY (`pcsn`),
+  KEY `of_csn_sort` (`of_csn`, `sort`)
 ) ENGINE = MyISAM DEFAULT CHARSET = utf8;
 
 CREATE TABLE `tad_player_rank` (

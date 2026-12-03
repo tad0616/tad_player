@@ -108,6 +108,7 @@ switch ($op) {
 $xoopsTpl->assign('now_op', $op);
 $xoopsTpl->assign('tad_player_adm', $tad_player_adm);
 $xoopsTpl->assign('mk_thumb_token', $GLOBALS['xoopsSecurity']->createToken());
+$xoopsTpl->assign('ajax_token', $GLOBALS['xoopsSecurity']->createToken()); // 影片排序 $.post 用，save_sort.php 以不清除的方式驗證
 Utility::token_form();
 require_once __DIR__ . '/footer.php';
 

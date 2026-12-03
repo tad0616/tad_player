@@ -166,6 +166,23 @@ class Update
         $xoopsDB->queryF($sql) or Utility::web_error($sql);
     }
 
+    //補上常用查詢的索引（WHERE pcsn／of_csn ORDER BY sort）；已存在就略過
+    public static function add_index()
+    {
+        global $xoopsDB;
+        $keys = ['tad_player' => ['pcsn_sort', '`pcsn`, `sort`'], 'tad_player_cate' => ['of_csn_sort', '`of_csn`, `sort`']];
+        foreach ($keys as $table => [$name, $cols]) {
+            $table  = $xoopsDB->prefix($table);
+            $sql    = "SHOW INDEX FROM `{$table}` WHERE `Key_name` = '{$name}'";
+            $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+            if ($xoopsDB->getRowsNum($result)) {
+                continue;
+            }
+            $sql = "ALTER TABLE `{$table}` ADD INDEX `{$name}` ({$cols})";
+            $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        }
+    }
+
     //修正uid欄位
     public static function chk_uid()
     {

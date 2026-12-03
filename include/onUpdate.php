@@ -27,6 +27,7 @@ function xoops_module_update_tad_player(&$module, $old_version)
         if (Update::chk_uid()) {
             Update::go_update_uid();
         }
+        Update::add_index();
 
         Update::mk_all_json();
         Update::chk_tad_player_block();

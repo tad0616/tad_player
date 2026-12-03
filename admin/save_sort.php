@@ -7,8 +7,8 @@ require_once dirname(__DIR__) . '/function.php';
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
-// 寫入只接受本站送出的 POST（排序、拖曳都由 TadTools 的 JS 以 $.post 送出，不帶 token）
-\XoopsModules\Tad_player\Tools::chk_same_origin_post();
+// 寫入只接受本站送出、帶 token 的 POST（Ztree 由 TadTools 帶入 token，影片排序由後台樣板帶入）
+\XoopsModules\Tad_player\Tools::chk_same_origin_post(true);
 $sort = 1;
 foreach ((array) ($_POST['psn'] ?? []) as $sn) {
     $sn = (int) $sn;

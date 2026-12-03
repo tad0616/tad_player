@@ -206,7 +206,7 @@
                         }
 
                         function saveVideoOrder() {
-                            var order = $('#all_videos').sortable('serialize');
+                            var order = $('#all_videos').sortable('serialize') + '&XOOPS_TOKEN_REQUEST=<{$ajax_token|default:''}>';
                             $.post('save_sort.php?pcsn=<{$pcsn|default:''}>', order, function(theResponse){
                                 $('#save_msg_list').html(theResponse);
                             });

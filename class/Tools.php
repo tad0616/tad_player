@@ -235,9 +235,9 @@ class Tools
         return (bool) array_intersect(explode(',', $file['enable_group']), $user_group);
     }
 
-    // 不帶 token 的 AJAX 寫入（TadTools Ztree／排序／評分 JS）：限 POST 且 Origin／Referer 須與 XOOPS_URL 同源（scheme+host+port），擋 CSRF
-    // ponytail: 改成帶 XOOPS_TOKEN_REQUEST 需動 TadTools 的 JS；屆時換成 Utility::xoops_security_check()
-    public static function chk_same_origin_post()
+    // AJAX 寫入：限 POST 且 Origin／Referer 須與 XOOPS_URL 同源（scheme+host+port），擋 CSRF
+    // $token=true 時另驗 XOOPS token，且不清除（排序／拖曳會連續送出多次）
+    public static function chk_same_origin_post($token = false)
     {
         $origin = function ($url) {
             $p = parse_url((string) $url) ?: [];
@@ -246,6 +246,9 @@ class Tools
         };
         $from = $_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
         if ('POST' !== $_SERVER['REQUEST_METHOD'] or '' === $from or $origin($from) !== $origin(XOOPS_URL)) {
+            exit;
+        }
+        if ($token and !$GLOBALS['xoopsSecurity']->check(false)) {
             exit;
         }
     }

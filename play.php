@@ -24,9 +24,8 @@ switch ($op) {
         exit;
 
     case 'save_rating':
-        // StarRating::save_rating() 會把 mod_name 串進資料表名、rank 原樣輸出，參數一律由模組固定
-        // TadTools 的評分 $.post 不帶 token，先以同源檢查擋 CSRF
-        Tools::chk_same_origin_post();
+        // 參數一律由模組固定；token 由 TadTools StarRating 帶入，save_rating() 也會再驗一次
+        Tools::chk_same_origin_post(true);
         if (!$xoopsUser or empty($xoopsModuleConfig['use_star_rating'])
             or $rank < 1 or $rank > 10 or !can_view_video(Tools::get_tad_player($col_sn))) {
             exit;

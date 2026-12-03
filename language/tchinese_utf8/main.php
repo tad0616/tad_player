@@ -20,6 +20,7 @@ define('_MD_TADPLAYER_CATE_NUM', '%s 個子分類');
 
 define('_MD_TADPLAYER_UPLOAD', '上傳影片');
 define('_MD_TADPLAYER_NO_UPLOAD_POWER', '您沒有上傳的權限喔！！');
+define('_MD_TADPLAYER_DB_SELECT_ERROR1', '資料庫讀取錯誤');
 
 //uploads.php
 define('_MD_TADPLAYER_BATCH_UPLOAD', '批次匯入');

@@ -39,6 +39,21 @@
 
 ## 稽核紀錄
 
+### 2026-12-03｜瀏覽器實測（ego-browser，本機 admin 與未登入訪客）
+
+- 新發現：TadTools `StarRating::get_avg_rank()` 沒人評分時 `round(null)` deprecated（列表頁每部影片一個）；中文語系缺 `_MD_TADPLAYER_DB_SELECT_ERROR1`（`function.php` 查詢失敗時 PHP 8 會 Undefined constant 致命錯誤）
+- 已修正：上述兩項（TadTools e5da9a47；本模組 `language/tchinese_utf8/main.php`）
+- 已驗證：
+  - 模組更新 `onUpdate` 無錯誤
+  - 評分：點星寫入 DB；token 可重複使用；無 token、rank=99 被拒（MC-007）
+  - 後台影片排序、Ztree 分類排序／拖曳：有 token 成功，無 token 被拒；分類拖進自己底下被拒
+  - 上傳：`.txt` 影片被 `tp_chk_video_ext()` 擋下、沒有建立資料；SVG 封面沒有寫入任何檔案；新增子分類沿用上層權限（view 空、upload 1,2）（MC-028 ③）；批次匯入成功（MC-032）
+  - 未登入：受限分類的 `index.php`、`play.php`、`playlist.php` 都導回首頁；`ajax.php`、`ajax_menu.php`（含 `chk_view=0`）、`app_api.php`（`cate=2`、`3`）不回傳受限內容；受限分類沒有 `{pcsn}_list.json`
+  - 測試資料（psn 12～14、分類 4）已透過介面刪除，檔案與 JSON 一併清除
+- 重新開啟：無
+- 未執行的驗證與原因：swf 與偽裝成 `.png` 的 SVG 在進模組前就被 XOOPS Protector 擋下（並登出），改用 CLI 直接跑 Verot 驗證兩次 `process()` 都拒絕（MIME `image/svg`，寫入 0 檔）；英文介面需要改全站語系，改以比對語系常數代替（英文齊全）
+- 未處理（範圍外）：佈景 school2022 用 `|strpos`、`|intval` 修飾器，Smarty 5 會壞；TadTools Verot `class.upload.php` 有 dynamic property deprecated；本機 MemberSub（pcsn=3）是舊的根分類權限，需後台手動調整
+
 ### 2026-12-03｜MC-031 待確認四項核對
 
 - 新發現：無新編號（都記在 MC-031）

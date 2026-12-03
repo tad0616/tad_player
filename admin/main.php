@@ -16,15 +16,12 @@ $psn      = Request::getInt('psn');
 $pcsn     = Request::getInt('pcsn');
 $new_pcsn = Request::getInt('new_pcsn');
 
-// 寫入型 op 限 POST 並驗 token（mk_*_json 為冪等重建，維持 GET；mk_thumb 另以網址 token 驗證）
-$write_ops = ['del', 'move', 'add_title', 'add_info', 'update_wh', 'insert_tad_player_cate', 'update_tad_player_cate', 'delete_tad_player_cate'];
+// 寫入型 op 限 POST 並驗 token（mk_*_json 為冪等重建，維持 GET）
+$write_ops = ['del', 'move', 'add_title', 'add_info', 'update_wh', 'insert_tad_player_cate', 'update_tad_player_cate', 'delete_tad_player_cate', 'mk_thumb'];
 if (in_array($op, $write_ops, true)) {
     if ('POST' !== $_SERVER['REQUEST_METHOD']) {
         redirect_header($_SERVER['PHP_SELF'], 3, _TAD_PERMISSION_DENIED);
     }
-    Utility::xoops_security_check();
-}
-if ('mk_thumb' === $op) {
     Utility::xoops_security_check();
 }
 

@@ -1,34 +1,46 @@
-<script type="text/javascript">
+<script>
   $(document).ready(function(){
-    $.post("ajax.php",  {op: "get_menu" , pcsn: $("#menu1").val() , psn: '<{$psn|default:''}>'} , function(data) {
+    $.post("ajax.php", {op: "get_menu", pcsn: $("#menu1").val(), psn: '<{$psn|default:''}>'}, function(data) {
       $("#menu2").html(data);
     });
     $("#menu1").on('change', function(){
-      $.post("ajax.php",  {op: "get_menu" , pcsn: $("#menu1").val() , psn: '<{$psn|default:''}>'} , function(data) {
+      $.post("ajax.php", {op: "get_menu", pcsn: $("#menu1").val(), psn: '<{$psn|default:''}>'}, function(data) {
         $("#menu2").html(data);
       });
     });
+    $("#menu2_form").on('submit', function(e){
+      if (!$("#menu2").val()) {
+        e.preventDefault();
+        $("#menu2").trigger('focus');
+      }
+    });
   });
-
 </script>
 
-<div class="row" style="margin-bottom:2em;">
-  <div class="col-sm-4">
-    <select id="menu1" class="form-control form-select" title="select category">
-      <{$cate_select|default:''}>
-    </select>
+<nav aria-label="<{$smarty.const._MD_TADPLAYER_CATE_NAV}>" class="mb-4">
+  <div class="row g-2">
+    <div class="col-sm-4">
+      <label class="visually-hidden" for="menu1"><{$smarty.const._MD_TADPLAYER_SELECT_CATE}></label>
+      <select id="menu1" class="form-select">
+        <{$cate_select|default:''}>
+      </select>
+    </div>
+    <div class="col-sm-8">
+      <form action="play.php" method="get" id="menu2_form" class="input-group">
+        <label class="visually-hidden" for="menu2"><{$smarty.const._MD_TADPLAYER_SELECT_VIDEO}></label>
+        <select id="menu2" name="psn" class="form-select">
+        </select>
+        <button type="submit" class="btn btn-outline-secondary"><{$smarty.const._MD_TADPLAYER_GO}></button>
+      </form>
+    </div>
   </div>
-  <div class="col-sm-8">
-    <select id="menu2" class="form-control form-select" onChange="location.href='play.php?psn='+this.value" title="select sub-category">
-    </select>
-  </div>
-</div>
+</nav>
 
 
 <{if $title|default:false}>
-  <h1><{$title|default:''}></h1>
+  <h3 class="fs-2 mb-3"><{$title|default:''}></h3>
 <{else}>
-  <h2 class="sr-only visually-hidden">Play Video</h2>
+  <h3 class="visually-hidden"><{$smarty.const._MD_TADPLAYER_PLAY_VIDEO}></h3>
 <{/if}>
 
 
@@ -45,7 +57,7 @@
 </div>
 
 
-<div class="row" style="margin: 20px auto;">
+<div class="row my-3 align-items-center">
   <div class="col-sm-7">
     <{$push|default:''}>
   </div>
@@ -54,17 +66,12 @@
     <{$star_rating|default:''}>
   </div>
 
-  <div class="col-sm-3 text-right text-end">
+  <div class="col-sm-3 text-end">
     <{if $can_edit|default:false}>
-      <a href="javascript:delete_tad_player_file_func(<{$psn|default:''}>);" class="btn btn-sm btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
+      <button type="button" class="btn btn-danger" onclick="delete_tad_player_file_func(<{$psn|default:0}>)"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
 
-      <a href="<{$xoops_url}>/modules/tad_player/uploads.php?psn=<{$psn|default:''}>#fragment-1" class="btn btn-sm btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
+      <a href="<{$xoops_url}>/modules/tad_player/uploads.php?psn=<{$psn|default:''}>#fragment-1" class="btn btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
     <{/if}>
   </div>
 
 </div>
-
-
-<{if $code|default:false}>
-  <div class="alert alert-info"><{$code|default:''}></div>
-<{/if}>

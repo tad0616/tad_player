@@ -18,3 +18,7 @@ define('_MB_TADPLAYER_NO_PLAYLIST', 'Please select a playlist.');
 define('_MB_TADPLAYER_DISPLAY_MODE_0', 'Only title');
 define('_MB_TADPLAYER_DISPLAY_MODE_1', 'Thumbnail and text list');
 define('_MB_TADPLAYER_DISPLAY_MODE_2', 'Big picture and text');
+define('_MB_TADPLAYER_LIST_POSITION', 'Playlist position');
+define('_MB_TADPLAYER_LIST_RIGHT', 'Right');
+define('_MB_TADPLAYER_LIST_BOTTOM', 'Bottom');
+define('_MB_TADPLAYER_MORE_VIDEOS', 'More videos');

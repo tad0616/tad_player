@@ -24,3 +24,6 @@ define('_MA_TADPLAYER_ADD_CATE', '新增分類');
 define('_MA_TADPLAYER_MK_THUMBS', '重做縮圖');
 define('_MA_TADPLAYER_MK_JSON', '重做播放清單');
 define('_MA_TADPLAYER_CATE_SELECT', '不分類');
+define('_MA_TADPLAYER_NEW_WINDOW', '另開新視窗');
+define('_MA_TADPLAYER_MOVE_UP', '前移');
+define('_MA_TADPLAYER_MOVE_DOWN', '後移');

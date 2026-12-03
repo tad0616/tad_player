@@ -24,3 +24,6 @@ define('_MA_TADPLAYER_ADD_CATE', 'Add category');
 define('_MA_TADPLAYER_MK_THUMBS', 'Make Thumbs');
 define('_MA_TADPLAYER_MK_JSON', 'Make Playlist');
 define('_MA_TADPLAYER_CATE_SELECT', 'Not classified');
+define('_MA_TADPLAYER_NEW_WINDOW', 'opens in new window');
+define('_MA_TADPLAYER_MOVE_UP', 'Move earlier');
+define('_MA_TADPLAYER_MOVE_DOWN', 'Move later');

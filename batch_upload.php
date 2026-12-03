@@ -64,6 +64,7 @@ function tad_player_batch_upload_form()
         }
         closedir($dh);
         if (isset($flv_arr['flv'])) {
+            $idx = 0;
             foreach ($flv_arr['flv'] as $filename => $file) {
                 // 檔名來自使用者放進批次目錄的檔案，輸出到 HTML 前一律跳脫
                 $name = htmlspecialchars((string) $filename, ENT_QUOTES, 'UTF-8');
@@ -75,34 +76,58 @@ function tad_player_batch_upload_form()
                     $image = $image_form = '';
                 }
 
+                $chk_id = 'batch_flv_' . $idx;
                 $tr .= "<tr>
-                <td class='title'><input type='checkbox' name='flv[{$name}]' value='{$file}' checked>{$name}</td>
-                <td class='col'>$file</td>
-                <td class='col'>{$image}{$image_form}</td>
+                <td><div class='form-check'><input type='checkbox' class='form-check-input' id='{$chk_id}' name='flv[{$name}]' value='{$file}' checked><label class='form-check-label' for='{$chk_id}'>{$name}</label></div></td>
+                <td>{$file}</td>
+                <td>{$image}{$image_form}</td>
                 </tr>\n";
+                $idx++;
             }
         }
     }
 
     if ($tr) {
+        $caption = htmlspecialchars(_MD_TADPLAYER_BATCH_LIST_CAPTION, ENT_QUOTES, 'UTF-8');
         $main = "
-        <form action='batch_upload.php' method='post' id='myForm' enctype='multipart/form-data'>
-        <input type='hidden' name='op' value='import'>
-        " . Utility::token_form('return') . "
-        <table class='table table-striped table-bordered table-hover'>
-        <tr>
-            <td class='title' nowrap>" . _MD_TADPLAYER_BATCH_OF_CSN . "</td>
-            <td class='col' colspan=2><select name='pcsn' size=1 title='select category'>
-            $cate_select
-            </select>" . _MD_TADPLAYER_BATCH_NEW_PCSN . "<input type='text' name='new_pcsn' size='10'></td></tr>
-            $tr
-        <tr><td colspan=3 class='bar'><button type='submit' class='btn btn-primary'>" . _MD_BATCH_SAVE . '</button></td></tr>
-        </table>
-        </form>';
+        <form action='batch_upload.php' method='post' id='batchUploadForm' enctype='multipart/form-data'>
+            <input type='hidden' name='op' value='import'>
+            " . Utility::token_form('return') . "
+            <div class='row mb-3 align-items-center'>
+                <label class='col-sm-2 col-form-label text-sm-end' for='batch_pcsn'>" . _MD_TADPLAYER_BATCH_OF_CSN . "</label>
+                <div class='col-sm-4'>
+                    <select id='batch_pcsn' name='pcsn' size='1' class='form-select'>
+                        $cate_select
+                    </select>
+                </div>
+                <label class='col-sm-2 col-form-label text-sm-end' for='batch_new_pcsn'>" . _MD_TADPLAYER_BATCH_NEW_PCSN . "</label>
+                <div class='col-sm-4'>
+                    <input type='text' id='batch_new_pcsn' name='new_pcsn' class='form-control'>
+                </div>
+            </div>
+            <div class='table-responsive' tabindex='0' aria-label='{$caption}'>
+                <table class='table table-striped table-bordered table-hover'>
+                    <caption style='caption-side: top;'>{$caption}</caption>
+                    <thead>
+                        <tr>
+                            <th scope='col'>" . _MD_TADPLAYER_BATCH_COL_SELECT . "</th>
+                            <th scope='col'>" . _MD_TADPLAYER_BATCH_COL_VIDEO . "</th>
+                            <th scope='col'>" . _MD_TADPLAYER_BATCH_COL_IMAGE . "</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        $tr
+                    </tbody>
+                </table>
+            </div>
+            <div class='text-center mt-3'>
+                <button type='submit' class='btn btn-primary'>" . _MD_BATCH_SAVE . "</button>
+            </div>
+        </form>";
     } else {
         $main = "
         <div class='alert alert-info'>
-        " . _MD_TADPLAYER_BATCH_UPLOAD_TO . "<span style='color:red;'>" . _TAD_PLAYER_BATCH_UPLOAD_DIR . '</span>
+        " . _MD_TADPLAYER_BATCH_UPLOAD_TO . "<code class='fw-bold text-danger-emphasis'>" . _TAD_PLAYER_BATCH_UPLOAD_DIR . '</code>
         </div>';
     }
 

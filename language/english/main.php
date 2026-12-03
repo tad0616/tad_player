@@ -44,3 +44,11 @@ define('_MD_TADPLAYER_YOUTUBE_INVALID', 'Unrecognized YouTube URL. Please paste 
 define('_MD_TADPLAYER_NO_UPLOAD_POWER', 'You are not authorized to upload videos!');
 define('_MD_TADPLAYER_ENABLE_GROUP_DESC', 'If no authorized group is checked, anyone can watch this video.');
 define('_MD_TADPLAYER_BATCH_UPLOAD', 'Batch import');
+define('_MD_TADPLAYER_VIDEO_LIST', 'Video list');
+define('_MD_TADPLAYER_PLAY_VIDEO', 'Play video');
+define('_MD_TADPLAYER_GO', 'Go');
+define('_MD_TADPLAYER_SELECT_CATE', 'Select category');
+define('_MD_TADPLAYER_SELECT_VIDEO', 'Select video');
+define('_MD_TADPLAYER_SOURCE_TYPE', 'Video source type');
+define('_MD_TADPLAYER_THUMB_TYPE', 'Thumbnail source type');
+define('_MD_TADPLAYER_CATE_NAV', 'Category and video navigation');

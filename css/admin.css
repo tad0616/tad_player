@@ -97,13 +97,14 @@
 #about br {  clear:                 both;}
 #about .txtchangelog { height:350px; overflow:auto;}
 
-fieldset p { margin-bottom: .5em;}
+#tad-player-admin fieldset p { margin-bottom: .5em;}
 
-#myid {}
+#tad-player-admin #myid {}
 
 /* Buttons style */
-.xo-buttons a, .xo-buttons button{
-    display:block-inline;
+#tad-player-admin .xo-buttons a,
+#tad-player-admin .xo-buttons button{
+    display:inline-block;
     margin:0 5px 0 0;
     background: #e4e4e5 url('../images/admin/bg_button.gif') repeat-x;
     border:1px solid #d6d6d6;
@@ -118,62 +119,62 @@ fieldset p { margin-bottom: .5em;}
     cursor:pointer;
     padding:3px 8px 4px 5px; /* Links */
 }
-.xo-buttons a:hover, .xo-buttons button:hover {
+#tad-player-admin .xo-buttons a:hover,
+#tad-player-admin .xo-buttons button:hover {
     border:1px solid #ccc;
     border-top:1px solid #d6d6d6;
     border-left:1px solid #d6d6d6;
 }
-.xo-buttons button{
+#tad-player-admin .xo-buttons button{
     width:auto;
     overflow:visible;
     padding:3px 8px 4px 5px; /* IE6 */
 }
-.xo-buttons button[type]{
+#tad-player-admin .xo-buttons button[type]{
     padding:3px 5px 4px 5px; /* Firefox */
     line-height:15px; /* Safari */
 }
-*:first-child+html button[type]{
+*:first-child+html #tad-player-admin button[type]{
     padding:3px 8px 4px 5px; /* IE7 */
 }
-.xo-buttons button img, .xo-buttons a img{
+#tad-player-admin .xo-buttons button img,
+#tad-player-admin .xo-buttons a img{
     margin:0 3px -3px 0 !important;
     padding:0;
     border:none;
     width:16px;
     height:16px;
 }
-.ui-corner-all { -moz-border-radius: 5px; -webkit-border-radius: 5px; }
+#tad-player-admin .ui-corner-all { -moz-border-radius: 5px; -webkit-border-radius: 5px; }
 /* Buttons style */
 
 /* align */
-.floatright{ float:right; margin:0; padding:2px; border:0; }
-.floatleft{ float:left; margin:0; padding:2px; border:0; }
-.aligncenter{ text-align:center; margin:0; padding:2px; border:0; }
+#tad-player-admin .floatright{ float:right; margin:0; padding:2px; border:0; }
+#tad-player-admin .floatleft{ float:left; margin:0; padding:2px; border:0; }
+#tad-player-admin .aligncenter{ text-align:center; margin:0; padding:2px; border:0; }
 /* align */
 
 /* label */
-.label{font-size: 16px; color: #2F5376; font-weight: bold;}
+#tad-player-admin .label{font-size: 16px; color: #2F5376; font-weight: bold;}
 
 /* label */
 
 /* menu */
-div.rmmenuicon{
+#tad-player-admin div.rmmenuicon{
     margin: 3px;
     font-family: Tahoma, Arial, Helvetica;
     text-align: center;
 }
-div.rmmenuicon a {
+#tad-player-admin div.rmmenuicon a {
     display: block; float: left;
-    height: 75px !important;
-    height: 75px;
-    width: 75px !important;
-    width: 75px;
+    min-height: 75px;
+    min-width: 75px;
     vertical-align: middle;
     text-decoration : none;
     border: 1px solid #CCCCCC;
-    padding: 2px 5px 1px 5px;
+    padding: 4px 6px;
     margin: 3px;
-    color: #666666;
+    color: #333333;
 
     background-color: #f0f0f0;
     -moz-border-radius: 6px;
@@ -183,24 +184,26 @@ div.rmmenuicon a {
 
 
 }
-div.rmmenuicon img { margin-top: 8px; margin-bottom: 8px; }
-div.rmmenuicon a span {
-    font-size: 0.6875em;
+#tad-player-admin div.rmmenuicon img { margin-top: 8px; margin-bottom: 8px; }
+#tad-player-admin div.rmmenuicon a span {
+    font-size: 0.875rem;
     font-weight: bold;
     display: block;
 }
-div.rmmenuicon a:hover{
+#tad-player-admin div.rmmenuicon a:hover,
+#tad-player-admin div.rmmenuicon a:focus-visible{
     background-color: #FFF6C1;
-    border: 1px solid #FF9900;
-    color: #1E90FF;
+    border: 1px solid #8a5300;
+    color: #004077;
 }
-div.rmmenuicon a:hover span{
+#tad-player-admin div.rmmenuicon a:hover span,
+#tad-player-admin div.rmmenuicon a:focus-visible span{
     text-decoration: none;
 }
 
-div.CPbigTitle{
-    font-size: 0.75em;
-    color: #606060;
+#tad-player-admin div.CPbigTitle{
+    font-size: 1rem;
+    color: #3d4145;
     background: no-repeat left top;
     font-weight: bold;
     height: 30px;
@@ -210,4 +213,4 @@ div.CPbigTitle{
 }
 /* menu */
 
-.txtchangelog { height:350px; overflow:auto;}
+#tad-player-admin .txtchangelog { height:350px; overflow:auto;}

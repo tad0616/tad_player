@@ -1,6 +1,6 @@
-<h2 class="sr-only visually-hidden">Video Upload</h2>
+<h3 class="visually-hidden"><{$smarty.const._MD_TADPLAYER_UPLOAD}></h3>
 
-<script type="text/javascript">
+<script>
   $(document).ready(function() {
     var $tabs = $("#tad_player_upload_tabs").tabs();
     var last_tab = $("#tad_player_upload_tabs > ul > li").length - 1;
@@ -16,7 +16,7 @@
   </ul>
 
   <div id="fragment-1">
-    <script type="text/javascript">
+    <script>
       $(document).ready(function() {
         <{$hide|default:''}>
         <{$hide_img|default:''}>
@@ -73,12 +73,13 @@
       });
     </script>
 
-    <form action="uploads.php" method="post" id="myForm" enctype="multipart/form-data" class="form-horizontal" role="form">
+    <form action="uploads.php" method="post" id="myForm" enctype="multipart/form-data">
 
       <div class="alert alert-success">
-        <div class="form-group row mb-3">
+        <div class="row mb-3">
           <div class="col-sm-4">
-            <select id="flv_where" class="form-control form-select" title="select type">
+            <label class="visually-hidden" for="flv_where"><{$smarty.const._MD_TADPLAYER_SOURCE_TYPE}></label>
+            <select id="flv_where" class="form-select">
               <option value="youtube" <{$selected_youtube|default:''}>><{$smarty.const._MD_TADPLAYER_YOUTUBE_FLV}></option>
               <option value="local" <{$selected_local|default:''}>><{$smarty.const._MD_TADPLAYER_UPLOAD_FLV}></option>
               <option value="link" <{$selected_link|default:''}>><{$smarty.const._MD_TADPLAYER_LINK_FLV}></option>
@@ -86,16 +87,19 @@
           </div>
           <div class="col-sm-8">
             <div id="flv_local">
-              <input type="file" name="location" id="location" class="form-control" value="<{$location|default:''|escape:'html'}>">
+              <label class="visually-hidden" for="location_file"><{$smarty.const._MD_TADPLAYER_UPLOAD_FLV}></label>
+              <input type="file" name="location" id="location_file" class="form-control">
             </div>
 
             <div id="flv_link">
-              <input type="text" name="location" id="location" class="form-control" value="<{$location|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_FLV_LINK}>">
+              <label class="visually-hidden" for="location_link"><{$smarty.const._MD_TADPLAYER_LINK_FLV}></label>
+              <input type="text" name="location" id="location_link" class="form-control" value="<{$location|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_FLV_LINK}>">
             </div>
 
             <div id="flv_youtube">
-              <div class="row">
+              <div class="row g-2">
                 <div class="col-sm-9">
+                  <label class="visually-hidden" for="youtube"><{$smarty.const._MD_TADPLAYER_YOUTUBE_FLV}></label>
                   <input type="text" name="youtube" id="youtube" class="form-control" value="<{$youtube|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_YOUTUBE_LINK}>">
                 </div>
                 <div class="col-sm-3">
@@ -106,64 +110,69 @@
           </div>
         </div>
 
-        <div class="form-group row mb-3" id="thumb_config">
+        <div class="row mb-3" id="thumb_config">
           <div class="col-sm-4">
-            <select id="img_where" class="form-control form-select" title="select method">
+            <label class="visually-hidden" for="img_where"><{$smarty.const._MD_TADPLAYER_THUMB_TYPE}></label>
+            <select id="img_where" class="form-select">
               <option value="local" <{$selected_img_local|default:''}>><{$smarty.const._MD_TADPLAYER_UPLOAD_IMG}></option>
               <option value="link" <{$selected_img_link|default:''}>><{$smarty.const._MD_TADPLAYER_LINK_IMG}></option>
             </select>
           </div>
           <div class="col-sm-8">
             <div id="img_local">
-              <input type="file" name="image" class="form-control" value="<{$image|default:''|escape:'html'}>">
+              <label class="visually-hidden" for="image_file"><{$smarty.const._MD_TADPLAYER_UPLOAD_IMG}></label>
+              <input type="file" name="image" id="image_file" class="form-control">
             </div>
             <div id="img_link">
-              <input type="text" name="image" class="form-control" value="<{$image|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_IMG_LINK}>">
+              <label class="visually-hidden" for="image_link"><{$smarty.const._MD_TADPLAYER_LINK_IMG}></label>
+              <input type="text" name="image" id="image_link" class="form-control" value="<{$image|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_IMG_LINK}>">
             </div>
           </div>
         </div>
       </div>
 
-      <div class="form-group row mb-3">
-        <label class="col-sm-1 col-form-label text-sm-right text-sm-end control-label">
+      <div class="row mb-3">
+        <label class="col-sm-1 col-form-label text-sm-end" for="pcsn">
           <{$smarty.const._MD_TADPLAYER_OF_CSN}>
         </label>
         <div class="col-sm-3">
-          <select name="pcsn" size=1 class="form-control form-select" title="select category">
+          <select name="pcsn" id="pcsn" size="1" class="form-select">
             <{$cate_select|default:''}>
           </select>
         </div>
         <div class="col-sm-8">
-          <input type="text" name="new_pcsn" class="form-control" placeholder="<{$smarty.const._MD_TADPLAYER_NEW_PCSN}>">
+          <label class="visually-hidden" for="new_pcsn"><{$smarty.const._MD_TADPLAYER_NEW_PCSN}></label>
+          <input type="text" name="new_pcsn" id="new_pcsn" class="form-control" placeholder="<{$smarty.const._MD_TADPLAYER_NEW_PCSN}>">
         </div>
       </div>
 
 
 
-      <div class="form-group row mb-3">
-        <label class="col-sm-1 col-form-label text-sm-right text-sm-end control-label">
+      <div class="row mb-3">
+        <label class="col-sm-1 col-form-label text-sm-end" for="title">
           <{$smarty.const._MD_TADPLAYER_TITLE}>
         </label>
         <div class="col-sm-7">
           <input type="text" name="title" id="title" class="form-control" value="<{$title|default:''}>" placeholder="<{$smarty.const._MD_TADPLAYER_TITLE}>">
         </div>
         <div class="col-sm-4">
+          <label class="visually-hidden" for="creator"><{$smarty.const._MD_TADPLAYER_CREATOR}></label>
           <input type="text" name="creator" id="creator" class="form-control" value="<{$creator|default:''}>" placeholder="<{$smarty.const._MD_TADPLAYER_CREATOR}>">
         </div>
       </div>
 
 
-      <div class="form-group row mb-3">
+      <div class="row mb-3">
         <div class="col-sm-12">
           <{$editor|default:''}>
         </div>
       </div>
 
 
-      <div class="form-group row mb-3">
-        <label class="col-sm-2 col-form-label text-sm-right text-sm-end control-label">
+      <fieldset class="row mb-3">
+        <legend class="col-form-label col-sm-2 pt-0 text-sm-end">
           <{$smarty.const._MD_TADPLAYER_ENABLE_GROUP}>
-        </label>
+        </legend>
 
         <div class="col-sm-10">
           <{foreach from=$group_arr key=group_id item=group_name}>
@@ -173,7 +182,7 @@
             </div>
           <{/foreach}>
         </div>
-      </div>
+      </fieldset>
 
       <div class="alert alert-info">
         <{$smarty.const._MD_TADPLAYER_ENABLE_GROUP_DESC}>
@@ -183,7 +192,7 @@
         <input type="hidden" name="op" value="<{$next_op|default:''}>">
         <input type="hidden" name="psn" value="<{$psn|default:''}>">
         <{$token_form|default:''}>
-        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i> <{$smarty.const._TAD_SAVE}></button>
       </div>
 
     </form>

@@ -22,3 +22,4 @@ define('_MB_TADPLAYER_DISPLAY_MODE_2', '大圖及文字');
 define('_MB_TADPLAYER_LIST_POSITION', '清單位置');
 define('_MB_TADPLAYER_LIST_RIGHT', '右邊');
 define('_MB_TADPLAYER_LIST_BOTTOM', '下方');
+define('_MB_TADPLAYER_MORE_VIDEOS', '更多影片');

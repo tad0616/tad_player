@@ -53,15 +53,15 @@ function tad_tad_hot_media_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_DISPLAY_AMOUNT . "</lable>
+            <label class='my-label' for='thm_opt0'>" . _MB_TADPLAYER_DISPLAY_AMOUNT . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
+                <input type='text' id='thm_opt0' class='my-input' name='options[0]' value='{$options[0]}' size='6'>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_DISPLAY_MODE . "</lable>
+            <label class='my-label' for='thm_opt1'>" . _MB_TADPLAYER_DISPLAY_MODE . "</label>
             <div class='my-content'>
-                <select name='options[1]' class='my-input' title='select mode'>
+                <select id='thm_opt1' name='options[1]' class='my-input'>
                     <option value='0' $selected0>" . _MB_TADPLAYER_DISPLAY_MODE_0 . "</option>
                     <option value='1' $selected1>" . _MB_TADPLAYER_DISPLAY_MODE_1 . "</option>
                     <option value='2' $selected2>" . _MB_TADPLAYER_DISPLAY_MODE_2 . '</option>

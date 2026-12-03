@@ -46,33 +46,45 @@ function tad_player_play_list_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_CATE . "</lable>
+            <label class='my-label' for='tpl_opt0'>" . _MB_TADPLAYER_CATE . "</label>
             <div class='my-content'>
                 $select
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_AUTOPLAY . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked1_1 name='options[1]' value='true'>" . _YES . "
-                <input type='radio' $chked1_0 name='options[1]' value='false'>" . _NO . "<br>
-            </div>
+            <fieldset>
+                <legend class='my-label'>" . _MB_TADPLAYER_AUTOPLAY . "</legend>
+                <div class='my-content'>
+                    <input type='radio' id='tpl_opt1_1' $chked1_1 name='options[1]' value='true'>
+                    <label for='tpl_opt1_1'>" . _YES . "</label>
+                    <input type='radio' id='tpl_opt1_0' $chked1_0 name='options[1]' value='false'>
+                    <label for='tpl_opt1_0'>" . _NO . "</label>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_REPEAT . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked2_1 name='options[2]' value='true'>" . _YES . "
-                <input type='radio' $chked2_0 name='options[2]' value='false'>" . _NO . "
-            </div>
+            <fieldset>
+                <legend class='my-label'>" . _MB_TADPLAYER_REPEAT . "</legend>
+                <div class='my-content'>
+                    <input type='radio' id='tpl_opt2_1' $chked2_1 name='options[2]' value='true'>
+                    <label for='tpl_opt2_1'>" . _YES . "</label>
+                    <input type='radio' id='tpl_opt2_0' $chked2_0 name='options[2]' value='false'>
+                    <label for='tpl_opt2_0'>" . _NO . "</label>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_LIST_POSITION . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked3_r name='options[3]' value='right'>" . _MB_TADPLAYER_LIST_RIGHT . "
-                <input type='radio' $chked3_b name='options[3]' value='bottom'>" . _MB_TADPLAYER_LIST_BOTTOM . '
-            </div>
+            <fieldset>
+                <legend class='my-label'>" . _MB_TADPLAYER_LIST_POSITION . "</legend>
+                <div class='my-content'>
+                    <input type='radio' id='tpl_opt3_r' $chked3_r name='options[3]' value='right'>
+                    <label for='tpl_opt3_r'>" . _MB_TADPLAYER_LIST_RIGHT . "</label>
+                    <input type='radio' id='tpl_opt3_b' $chked3_b name='options[3]' value='bottom'>
+                    <label for='tpl_opt3_b'>" . _MB_TADPLAYER_LIST_BOTTOM . "</label>
+                </div>
+            </fieldset>
         </li>
-    </ol>';
+    </ol>";
 
     return $form;
 }
@@ -81,7 +93,7 @@ function tad_player_play_list_edit($options)
 function tp_block_cate_select($pcsn = 0)
 {
     $cate_select = tp_block_get_tad_player_cate_option(0, 0, $pcsn);
-    $select = "<select name='options[0]' size='6' class='my-input' title='select category'>
+    $select = "<select id='tpl_opt0' name='options[0]' size='6' class='my-input'>
     $cate_select
     </select>";
 

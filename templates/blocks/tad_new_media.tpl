@@ -8,7 +8,7 @@
     <{/if}>
   <{/foreach}>
   <div class="clearfix"></div>
-  <div class="text-right text-end">
-    <a href="<{$xoops_url}>/modules/tad_player/index.php" class="badge text-white bg-info" >more...</a>
+  <div class="text-end">
+    <a href="<{$xoops_url}>/modules/tad_player/index.php" class="btn btn-outline-primary btn-sm py-2 px-3 mt-2"><{$smarty.const._MB_TADPLAYER_MORE_VIDEOS}></a>
   </div>
 <{/if}>

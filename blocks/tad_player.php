@@ -52,7 +52,7 @@ function tad_player_edit($options)
     $sql = 'SELECT `a`.`psn`, `a`.`pcsn`, `a`.`title`, `b`.`title` FROM `' . $xoopsDB->prefix('tad_player') . '` AS `a` LEFT JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS `b` ON `a`.`pcsn`=`b`.`pcsn` ORDER BY `a`.`post_date` DESC';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $select = "<select name='options[0]' class='my-input'>
+    $select = "<select id='tp_opt0' name='options[0]' class='my-input'>
     <option value='0'>" . _MB_TADPLAYER_RANDOM_PLAY . '</option>';
     $old_pcsn = 0;
     while (list($psn, $pcsn, $title, $cate_title) = $xoopsDB->fetchRow($result) ?: null) {
@@ -69,26 +69,34 @@ function tad_player_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_CATE . "</lable>
+            <label class='my-label' for='tp_opt0'>" . _MB_TADPLAYER_CATE . "</label>
             <div class='my-content'>
                 $select
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_AUTOPLAY . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked1_1 name='options[1]' value='true'>" . _MB_TADPLAYER_AUTOPLAY . "
-                <input type='radio' $chked1_0 name='options[1]' value='false'>" . _MB_TADPLAYER_DONT_AUTOPLAY . "
-            </div>
+            <fieldset>
+                <legend class='my-label'>" . _MB_TADPLAYER_AUTOPLAY . "</legend>
+                <div class='my-content'>
+                    <input type='radio' id='tp_opt1_1' $chked1_1 name='options[1]' value='true'>
+                    <label for='tp_opt1_1'>" . _MB_TADPLAYER_AUTOPLAY . "</label>
+                    <input type='radio' id='tp_opt1_0' $chked1_0 name='options[1]' value='false'>
+                    <label for='tp_opt1_0'>" . _MB_TADPLAYER_DONT_AUTOPLAY . "</label>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADPLAYER_REPEAT . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked2_1 name='options[2]' value='true'>" . _MB_TADPLAYER_REPEAT . "
-                <input type='radio' $chked2_0 name='options[2]' value='false'>" . _MB_TADPLAYER_DONT_REPEAT . '
-            </div>
+            <fieldset>
+                <legend class='my-label'>" . _MB_TADPLAYER_REPEAT . "</legend>
+                <div class='my-content'>
+                    <input type='radio' id='tp_opt2_1' $chked2_1 name='options[2]' value='true'>
+                    <label for='tp_opt2_1'>" . _MB_TADPLAYER_REPEAT . "</label>
+                    <input type='radio' id='tp_opt2_0' $chked2_0 name='options[2]' value='false'>
+                    <label for='tp_opt2_0'>" . _MB_TADPLAYER_DONT_REPEAT . "</label>
+                </div>
+            </fieldset>
         </li>
-    </ol> ';
+    </ol> ";
 
     return $form;
 }

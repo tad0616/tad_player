@@ -1,0 +1,187 @@
+@charset "UTF-8";
+/*
+ * tad_player WCAG 2.2 AAA (7:1) + school2022 palette overrides.
+ * Scoped strictly to #tad-player-app and #tad-player-admin.
+ */
+
+#tad-player-app,
+#tad-player-admin {
+    color: #202020;
+}
+
+#tad-player-app > :not(#tad-player-toolbar) a:not(.btn):not(.page-link),
+#tad-player-admin a:not(.btn):not(.page-link) {
+    color: #004077;
+}
+
+#tad-player-app > :not(#tad-player-toolbar) a:not(.btn):not(.page-link):hover,
+#tad-player-app > :not(#tad-player-toolbar) a:not(.btn):not(.page-link):focus-visible,
+#tad-player-admin a:not(.btn):not(.page-link):hover,
+#tad-player-admin a:not(.btn):not(.page-link):focus-visible {
+    color: #a40019;
+    text-decoration: underline;
+}
+
+#tad-player-app .card-title a.stretched-link {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#tad-player-app .text-body-secondary,
+#tad-player-app .text-muted,
+#tad-player-admin .text-body-secondary,
+#tad-player-admin .text-muted {
+    color: #3d4145 !important;
+}
+
+#tad-player-app .btn,
+#tad-player-app .form-select,
+#tad-player-app .form-control,
+#tad-player-app .page-link,
+#tad-player-admin .btn,
+#tad-player-admin .form-select,
+#tad-player-admin .form-control,
+#tad-player-admin .page-link {
+    min-height: 44px;
+}
+
+#tad-player-app .btn,
+#tad-player-app .page-link,
+#tad-player-admin .btn,
+#tad-player-admin .page-link {
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+#tad-player-app .nav a,
+#tad-player-app .nav-link,
+#tad-player-app .breadcrumb a,
+#tad-player-toolbar a,
+#tad-player-app .ui-tabs-anchor {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+#tad-player-app .btn-primary,
+#tad-player-admin .btn-primary {
+    background-color: #004077;
+    border-color: #004077;
+    color: #ffffff;
+}
+
+#tad-player-app .btn-primary:hover,
+#tad-player-app .btn-primary:focus-visible,
+#tad-player-admin .btn-primary:hover,
+#tad-player-admin .btn-primary:focus-visible {
+    background-color: #a40019;
+    border-color: #a40019;
+    color: #ffffff;
+}
+
+#tad-player-app .btn-outline-primary,
+#tad-player-admin .btn-outline-primary {
+    color: #004077;
+    border-color: #004077;
+    background-color: #ffffff;
+}
+
+#tad-player-app .btn-outline-primary:hover,
+#tad-player-app .btn-outline-primary:focus-visible,
+#tad-player-admin .btn-outline-primary:hover,
+#tad-player-admin .btn-outline-primary:focus-visible {
+    background-color: #004077;
+    border-color: #004077;
+    color: #ffffff;
+}
+
+#tad-player-app .btn-outline-secondary,
+#tad-player-admin .btn-outline-secondary {
+    color: #2c3136;
+    border-color: #2c3136;
+    background-color: #ffffff;
+}
+
+#tad-player-app .btn-outline-secondary:hover,
+#tad-player-app .btn-outline-secondary:focus-visible,
+#tad-player-admin .btn-outline-secondary:hover,
+#tad-player-admin .btn-outline-secondary:focus-visible {
+    background-color: #2c3136;
+    border-color: #2c3136;
+    color: #ffffff;
+}
+
+#tad-player-app .btn-danger,
+#tad-player-admin .btn-danger {
+    background-color: #a40019;
+    border-color: #a40019;
+    color: #ffffff;
+}
+
+#tad-player-app .btn-warning,
+#tad-player-admin .btn-warning {
+    background-color: #ffc107;
+    border-color: #7c5c00;
+    color: #1a1a1a;
+}
+
+#tad-player-app .btn-info,
+#tad-player-admin .btn-info {
+    background-color: #b8e8ea;
+    border-color: #0d4e5c;
+    color: #0a2e36;
+}
+
+#tad-player-app .btn-success,
+#tad-player-admin .btn-success {
+    background-color: #145a32;
+    border-color: #145a32;
+    color: #ffffff;
+}
+
+#tad-player-app .badge.text-bg-secondary,
+#tad-player-admin .badge.text-bg-secondary {
+    background-color: #2c3136 !important;
+    color: #ffffff !important;
+    font-size: 0.875rem;
+    padding: 0.35em 0.6em;
+}
+
+#tad-player-app .pagination .page-link,
+#tad-player-admin .pagination .page-link {
+    color: #004077;
+    background-color: #ffffff;
+    border-color: #6c757d;
+}
+
+#tad-player-app .pagination .page-item.active .page-link,
+#tad-player-admin .pagination .page-item.active .page-link {
+    background-color: #004077;
+    border-color: #004077;
+    color: #ffffff;
+}
+
+#tad-player-app .pagination .page-item.disabled .page-link,
+#tad-player-admin .pagination .page-item.disabled .page-link {
+    color: #3d4145;
+    background-color: #e9ecef;
+}
+
+#tad-player-app .vjs-playlist-now-playing-text {
+    color: #004077 !important;
+    font-size: 0.75rem !important;
+    font-weight: 700;
+}
+
+#tad-player-app :focus-visible,
+#tad-player-admin :focus-visible {
+    outline: 3px solid #004077 !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
+}

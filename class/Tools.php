@@ -123,7 +123,8 @@ class Tools
         $json = null; // 無資料時維持輸出 "null"，play_code_player() 依此判斷
         while (false !== ($midia = $xoopsDB->fetchArray($result))) {
             $psn      = $midia['psn'];
-            $title    = htmlspecialchars((string) $midia['title'], ENT_QUOTES, 'UTF-8', false);
+            // 純文字出口：VideoJs 播放清單以 textContent 顯示，標題存入時已跳脫，這裡要還原，否則 & 會顯示成 &amp;
+            $title    = htmlspecialchars_decode((string) $midia['title'], ENT_QUOTES);
             $image    = (string) $midia['image'];
             $location = (string) $midia['location'];
             $youtube  = (string) $midia['youtube'];
@@ -182,7 +183,7 @@ class Tools
             }
 
             $json[$i]['name']        = $title;
-            $json[$i]['description'] = strip_tags($content);
+            $json[$i]['description'] = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $json[$i]['sources'][]   = ['src' => $media, 'type' => $type];
             $json[$i]['poster']      = $pic;
             $json[$i]['thumbnail'][] = ['src' => $pic];

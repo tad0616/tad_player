@@ -156,10 +156,10 @@ class Update
     {
         global $xoopsDB;
         $sql = 'CREATE TABLE ' . $xoopsDB->prefix('tad_player_rank') . ' (
-        `col_name` VARCHAR(255) NOT NULL,
+        `col_name` VARCHAR(50) NOT NULL,
         `col_sn` SMALLINT(5) UNSIGNED NOT NULL,
         `rank` TINYINT(3) UNSIGNED NOT NULL,
-        `uid` SMALLINT(5) UNSIGNED NOT NULL,
+        `uid` MEDIUMINT(8) UNSIGNED NOT NULL,
         `rank_date` DATETIME NOT NULL,
         PRIMARY KEY (`col_name`,`col_sn`,`uid`)
         )';
@@ -183,19 +183,18 @@ class Update
         }
     }
 
-    //修正uid欄位
+    //修正uid欄位：兩個表任一仍是 smallint 就要更新
+    // 限定目前資料庫（同主機其他資料庫可能有同名表）；評分表舊版 go_update4() 曾以 smallint 建立，也要檢查
     public static function chk_uid()
     {
         global $xoopsDB;
-        $sql = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE table_name = '" . $xoopsDB->prefix('tad_player') . "' AND COLUMN_NAME = 'uid'";
-        $result     = $xoopsDB->query($sql);
-        list($type) = $xoopsDB->fetchRow($result) ?: null;
-        if ('smallint' === $type) {
-            return true;
-        }
+        $sql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('" . $xoopsDB->prefix('tad_player') . "', '" . $xoopsDB->prefix('tad_player_rank') . "')
+        AND COLUMN_NAME = 'uid' AND DATA_TYPE = 'smallint'";
+        $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        list($count) = $xoopsDB->fetchRow($result) ?: [0];
 
-        return false;
+        return $count > 0;
     }
 
     //執行更新

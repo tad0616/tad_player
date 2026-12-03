@@ -152,8 +152,9 @@ function tad_player_batch_import()
         if ('' === $flv or !in_array($ext, Tools::$ok_video_ext)) {
             continue;
         }
-        $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player') . '` (`pcsn`, `title`, `creator`, `location`, `image`, `info`, `uid`, `post_date`, `enable_group`, `counter`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-        Utility::query($sql, 'isssssissi', [$pcsn, tp_text($flv), $uid_name, $flv, '', tp_text($flv), $uid, $now, '', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
+        $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player') . '` (`pcsn`, `title`, `creator`, `location`, `image`, `info`, `uid`, `post_date`, `enable_group`, `counter`, `content`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        // content 是 TEXT NOT NULL 無預設值，MySQL strict mode 下不給會 ERROR 1364
+        Utility::query($sql, 'isssssissis', [$pcsn, tp_text($flv), $uid_name, $flv, '', tp_text($flv), $uid, $now, '', 0, '']) or Utility::web_error($sql, __FILE__, __LINE__);
 
         //取得最後新增資料的流水編號
         $psn = $xoopsDB->getInsertId();

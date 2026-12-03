@@ -440,12 +440,15 @@ function get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $show_dot 
     $dot = ('1' == $show_dot) ? str_repeat(_MD_TADPLAYER_BLANK, $level) : '';
     $level += 1;
 
-    $sql    = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
-    $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
-
-    $cate_count = [];
-    while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
-        $cate_count[$pcsn] = $count;
+    // 遞迴每層都會進來，各分類影片數只查一次
+    static $cate_count = null;
+    if (null === $cate_count) {
+        $cate_count = [];
+        $sql        = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
+        $result     = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
+            $cate_count[$pcsn] = $count;
+        }
     }
 
     $option = ($of_csn) ? '' : "<option value='0'>" . _MD_TADPLAYER_CATE_SELECT . '</option>';

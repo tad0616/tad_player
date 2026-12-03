@@ -257,6 +257,15 @@ class Tools
     public static function chk_cate_power($kind = '')
     {
         global $xoopsDB, $xoopsUser, $tad_player_adm;
+        // can_view() 逐筆影片呼叫、分類選單遞迴呼叫，同一請求內權限不變，快取結果避免每次掃整個分類表
+        // ponytail: 同一請求內新增分類後再查權限會拿到舊結果；目前新增後都會 redirect，沒有這種流程
+        static $cache = [];
+        $key = ('upload' === $kind) ? 'upload' : 'view';
+        if (isset($cache[$key])) {
+            $tad_player_adm = $cache['adm'];
+
+            return $cache[$key];
+        }
         $ok_cat = [];
         if (!empty($xoopsUser)) {
             // 一律取 tad_player 自己的 mid：全域 $xoopsModule 在其他模組頁面指向別的模組，不能拿來判斷管理員，也不可改寫它
@@ -290,6 +299,8 @@ class Tools
                 }
             }
         }
+        $cache[$key]  = $ok_cat;
+        $cache['adm'] = $tad_player_adm;
 
         return $ok_cat;
     }

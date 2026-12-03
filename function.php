@@ -347,8 +347,11 @@ function add_tad_player_cate()
         return (int) ($_POST['pcsn'] ?? 0);
     }
 
-    $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player_cate') . '` (`of_csn`, `title`, `enable_group`, `sort`) VALUES (?, ?, ?, ?)';
-    Utility::query($sql, 'issi', [(int) $_POST['pcsn'], tp_text($name), '1', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
+    // 權限沿用上層分類；根層（chk_upload_write() 只放行管理員）留空：所有人可看、僅管理員可發表
+    $of_csn = (int) ($_POST['pcsn'] ?? 0);
+    $parent = Tools::get_tad_player_cate($of_csn) ?: [];
+    $sql    = 'INSERT INTO `' . $xoopsDB->prefix('tad_player_cate') . '` (`of_csn`, `title`, `enable_group`, `enable_upload_group`, `sort`) VALUES (?, ?, ?, ?, ?)';
+    Utility::query($sql, 'isssi', [$of_csn, tp_text($name), (string) ($parent['enable_group'] ?? ''), (string) ($parent['enable_upload_group'] ?? ''), 0]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $pcsn = $xoopsDB->getInsertId();

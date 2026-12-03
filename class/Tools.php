@@ -62,7 +62,6 @@ class Tools
                 $youtube_id = self::getYTid($file['youtube']);
                 $url        = "https://www.youtube.com/oembed?url=http%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{$youtube_id}&format=json";
                 $contents   = Utility::vita_get_url_content($url);
-                $contents   = utf8_encode($contents);
                 $results    = json_decode($contents, false);
                 if (is_array($results)) {
                     foreach ($results as $k => $v) {
@@ -109,11 +108,11 @@ class Tools
     //抓取 Youtube ID
     public static function getYTid($ytURL = '')
     {
-        if (0 === mb_strpos($ytURL, 'https://youtu.be/')) {
-            return mb_substr($ytURL, 16);
+        if (strpos($ytURL, 'https://youtu.be/') !== false) {
+            return substr($ytURL, 17);
         }
-        if (0 === mb_strpos($ytURL, 'http://youtu.be/')) {
-            return mb_substr($ytURL, 15);
+        if (strpos($ytURL, 'http://youtu.be/') !== false) {
+            return substr($ytURL, 16);
         }
         parse_str(parse_url($ytURL, PHP_URL_QUERY), $params);
 
@@ -189,9 +188,9 @@ class Tools
 
             $json[$i]['name']        = $title;
             $json[$i]['description'] = strip_tags($content);
-            $json[$i]['sources'][]   = array('src' => $media, 'type' => $type);
+            $json[$i]['sources'][]   = ['src' => $media, 'type' => $type];
             $json[$i]['poster']      = $pic;
-            $json[$i]['thumbnail'][] = array('src' => $pic);
+            $json[$i]['thumbnail'][] = ['src' => $pic];
             $i++;
         }
 

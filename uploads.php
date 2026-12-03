@@ -171,9 +171,8 @@ function insert_tad_player()
 
         $url      = "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={$youtube_id}&format=json";
         $contents = Utility::vita_get_url_content($url);
-        // $contents = utf8_encode($contents);
-        //$ytb = json_decode($contents,false);
-        $ytb = get_object_vars(json_decode($contents));
+
+        $ytb = $contents ? json_decode($contents, true) : [];
         /*
         $thumbnail_width = 480;
         $title = 王心凌 Cyndi Wang 變成陌生人 官方HD MV;
@@ -189,8 +188,8 @@ function insert_tad_player()
         $author_url = https://www.youtube.com/user/universaltwn;
         $thumbnail_url = https://i4.ytimg.com/vi/3B4fyi-xXzo/hqdefault.jpg;
          */
-        $_POST['height'] = round(($ytb['height'] / $ytb['width']) * $_POST['width']);
-        $image           = $ytb['thumbnail_url'];
+        // $_POST['height'] = round(($ytb['height'] / $ytb['width']) * $_POST['width']);
+        $image = $ytb['thumbnail_url'];
         if (empty($_POST['title'])) {
             $_POST['title'] = $ytb['title'];
         }

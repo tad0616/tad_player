@@ -34,7 +34,7 @@ class Update
     public static function mk_all_json()
     {
         global $xoopsDB;
-        $sql = 'select pcsn from ' . $xoopsDB->prefix('tad_player_cate');
+        $sql    = 'select pcsn from ' . $xoopsDB->prefix('tad_player_cate');
         $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $log = '';
@@ -62,7 +62,7 @@ class Update
         Utility::mk_dir(XOOPS_ROOT_PATH . '/uploads/tad_player/flv');
         Utility::mk_dir(XOOPS_ROOT_PATH . '/uploads/tad_player_batch_uploads');
 
-        $sql = 'SELECT psn,location,image,post_date FROM ' . $xoopsDB->prefix('tad_player') . ' ORDER BY psn';
+        $sql    = 'SELECT psn,location,image,post_date FROM ' . $xoopsDB->prefix('tad_player') . ' ORDER BY psn';
         $result = $xoopsDB->query($sql) or die($sql);
 
         while (list($psn, $location, $image, $post_date) = $xoopsDB->fetchRow($result)) {
@@ -70,7 +70,7 @@ class Update
             if (0 === mb_strpos($post_date, '20')) {
                 //$now=xoops_getUserTimestamp(strtotime($post_date));
 
-                $now = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
+                $now   = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
                 $pdate = "`post_date`='{$now}'";
             } else {
                 $pdate = '`post_date`=`post_date`';
@@ -102,7 +102,7 @@ class Update
     public static function chk_chk2()
     {
         global $xoopsDB;
-        $sql = 'SELECT count(`enable_upload_group`) FROM ' . $xoopsDB->prefix('tad_player_cate');
+        $sql    = 'SELECT count(`enable_upload_group`) FROM ' . $xoopsDB->prefix('tad_player_cate');
         $result = $xoopsDB->query($sql);
         if (empty($result)) {
             return false;
@@ -122,7 +122,7 @@ class Update
     public static function chk_chk3()
     {
         global $xoopsDB;
-        $sql = 'SELECT count(`logo`) FROM ' . $xoopsDB->prefix('tad_player');
+        $sql    = 'SELECT count(`logo`) FROM ' . $xoopsDB->prefix('tad_player');
         $result = $xoopsDB->query($sql);
         if (empty($result)) {
             return false;
@@ -143,7 +143,7 @@ class Update
     public static function chk_chk4()
     {
         global $xoopsDB;
-        $sql = 'SELECT count(*) FROM ' . $xoopsDB->prefix('tad_player_rank');
+        $sql    = 'SELECT count(*) FROM ' . $xoopsDB->prefix('tad_player_rank');
         $result = $xoopsDB->query($sql);
         if (empty($result)) {
             return false;
@@ -172,7 +172,7 @@ class Update
         global $xoopsDB;
         $sql = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
         WHERE table_name = '" . $xoopsDB->prefix('tad_player') . "' AND COLUMN_NAME = 'uid'";
-        $result = $xoopsDB->query($sql);
+        $result     = $xoopsDB->query($sql);
         list($type) = $xoopsDB->fetchRow($result);
         if ('smallint' === $type) {
             return true;
@@ -203,7 +203,7 @@ class Update
 
         //先找出該有的區塊以及對應樣板
         foreach ($modversion['blocks'] as $i => $block) {
-            $show_func = $block['show_func'];
+            $show_func                = $block['show_func'];
             $tpl_file_arr[$show_func] = $block['template'];
             $tpl_desc_arr[$show_func] = $block['description'];
         }

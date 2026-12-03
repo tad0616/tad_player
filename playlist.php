@@ -57,7 +57,7 @@ function playlist($pcsn = '0')
     $ok_cat = Tools::chk_cate_power();
 
     if (!empty($pcsn) and !in_array($pcsn, $ok_cat)) {
-        redirect_header('index.php', 3, sprintf(_MD_TADPLAYER_NO_POWER, $cate['title']));
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
     $playcode = Tools::play_code_player("tad_player_list{$pcsn}", $cate, $pcsn, 'playlist');

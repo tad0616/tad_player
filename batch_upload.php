@@ -114,11 +114,7 @@ function tad_player_batch_import()
 {
     global $xoopsDB, $xoopsUser, $xoopsModuleConfig;
 
-    if (!empty($_POST['new_pcsn'])) {
-        $pcsn = add_tad_player_cate();
-    } else {
-        $pcsn = (int) $_POST['pcsn'];
-    }
+    $pcsn = add_tad_player_cate();
 
     $uid = $xoopsUser->uid();
     $uid_name = tp_text(htmlspecialchars_decode(\XoopsUser::getUnameFromId($uid, 1), ENT_QUOTES)); // getUnameFromId 已跳脫過

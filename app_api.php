@@ -70,7 +70,7 @@ function get_cates($of_csn = 0)
     $cate_count = cate_count();
     $all_cates = [];
 
-    $sql = 'SELECT `pcsn`,`of_csn`,`title`,`sort` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? AND (`enable_group`=\'\' OR `enable_group` LIKE \'%3%\') ORDER BY `sort`';
+    $sql = 'SELECT `pcsn`,`of_csn`,`title`,`sort` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? AND (`enable_group`=\'\' OR FIND_IN_SET(\'3\', `enable_group`)) ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$of_csn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     while (list($pcsn, $of_csn, $title, $sort) = $xoopsDB->fetchRow($result) ?: null) {
@@ -97,7 +97,7 @@ function cate_cover($pcsn = '')
     }
 
     //找出分類下所有影片
-    $sql = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` =? ORDER BY RAND() LIMIT 1';
+    $sql = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` =? AND `enable_group`=\'\' ORDER BY RAND() LIMIT 1';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     list($psn, $image) = $xoopsDB->fetchRow($result) ?: null;
@@ -105,7 +105,7 @@ function cate_cover($pcsn = '')
     if (empty($psn)) {
         $sql = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` AS a
         JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS b ON a.`pcsn`=b.`pcsn`
-        WHERE a.`pcsn`=? OR b.`of_csn`=?
+        WHERE (a.`pcsn`=? OR b.`of_csn`=?) AND a.`enable_group`=\'\' AND (b.`enable_group`=\'\' OR FIND_IN_SET(\'3\', b.`enable_group`))
         ORDER BY RAND() LIMIT 1';
         $result = Utility::query($sql, 'ii', [$pcsn, $pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
@@ -152,11 +152,14 @@ function get_videos($pcsn)
 
     $sql = 'SELECT a.`psn`, a.`pcsn`, a.`location`, a.`youtube`, a.`title`, a.`creator`, a.`content`, a.`image`, a.`post_date`, a.`counter`, a.`enable_group`, b.`title`, b.`of_csn` FROM `' . $xoopsDB->prefix('tad_player') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS b ON a.`pcsn`=b.`pcsn` WHERE a.`pcsn`=? AND (a.`location`!=\'\' OR a.`youtube`!=\'\') ORDER BY a.`sort`, a.`post_date` DESC';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-    //檢查權限
+    //檢查權限：分類不可看就整個不回傳（不再回傳鎖住影片的標題、封面）
     $ok_cat = Tools::chk_cate_power();
+    if (!empty($pcsn) and !in_array($pcsn, $ok_cat)) {
+        return [];
+    }
 
     //目前使用者所屬群組
-    $user_group = [];
+    $user_group = [XOOPS_GROUP_ANONYMOUS];
     if ($xoopsUser) {
         $user_group = $xoopsUser->getGroups();
     }

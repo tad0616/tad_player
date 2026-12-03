@@ -82,7 +82,7 @@
                         <div class="col-sm-8 text-right text-end">
                             <div style="margin-top: 10px;">
                                 <a href="main.php?op=mk_list_json&pcsn=<{$pcsn|default:''}>" class="btn btn-success"><{$smarty.const._MA_TADPLAYER_MK_JSON}></a>
-                                <a href="main.php?op=mk_thumb&pcsn=<{$pcsn|default:''}>" class="btn btn-info"><{$smarty.const._MA_TADPLAYER_MK_THUMBS}></a>
+                                <a href="main.php?op=mk_thumb&pcsn=<{$pcsn|default:''}>&XOOPS_TOKEN_REQUEST=<{$mk_thumb_token}>" class="btn btn-info"><{$smarty.const._MA_TADPLAYER_MK_THUMBS}></a>
                                 <a href="javascript:delete_tad_player_cate_func(<{$cate.pcsn}>);" class="btn btn-danger <{if ($cate_count.$pcsn|default:0) > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
                                 <a href="main.php?op=tad_player_cate_form&pcsn=<{$pcsn|default:''}>" class="btn btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
                             </div>

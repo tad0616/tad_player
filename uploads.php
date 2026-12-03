@@ -155,11 +155,10 @@ function insert_tad_player()
     // 先驗證 YouTube 網址，不合法時在建立任何資料（含新分類）之前就中止
     $youtube = tp_youtube($_POST['youtube'] ?? '');
 
-    if (!empty($_POST['new_pcsn']) and _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn']) {
-        $pcsn = add_tad_player_cate();
-    } else {
-        $pcsn = (int) $_POST['pcsn'];
+    if (!empty($_FILES['location']['name'])) {
+        tp_chk_video_ext($_FILES['location']['name']);
     }
+    $pcsn = add_tad_player_cate();
 
     $uid          = $xoopsUser->uid();
     $enable_group = empty($_POST['enable_group']) ? '' : implode(',', (array) $_POST['enable_group']);
@@ -210,7 +209,7 @@ function insert_tad_player()
             $_POST['creator'] = $ytb['author_name'] ?? '';
         }
     } else {
-        $image = $_FILES['image']['name'];
+        $image = '';
     }
 
     if (!empty($_POST['title'])) {
@@ -241,15 +240,15 @@ function insert_tad_player()
 
     //上傳圖檔
     if (!empty($_FILES['image']['name'])) {
-        upload_pic($psn);
+        upload_pic($psn, true);
     } elseif (!empty($youtube)) {
         $youtube_id = Tools::getYTid($youtube);
         $image      = "https://i3.ytimg.com/vi/{$youtube_id}/0.jpg";
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($image, $pic_s_file, 480);
+        tp_remote_thumb($image, $pic_s_file);
     } elseif ('' !== $image_url) {
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($image_url, $pic_s_file, 480);
+        tp_remote_thumb($image_url, $pic_s_file);
     }
 
     if (!empty($_FILES['logo']['name'])) {
@@ -268,11 +267,10 @@ function update_tad_player($psn = '', $file = [])
 
     $youtube = tp_youtube($_POST['youtube'] ?? '');
 
-    if (!empty($_POST['new_pcsn']) and _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn']) {
-        $pcsn = add_tad_player_cate();
-    } else {
-        $pcsn = (int) $_POST['pcsn'];
+    if (!empty($_FILES['location']['name'])) {
+        tp_chk_video_ext($_FILES['location']['name']);
     }
+    $pcsn = add_tad_player_cate();
 
     // 封面預設沿用資料庫現值；表單回送的本機檔名（如 12.png）不是網址，不能因此清空
     $image        = (string) $file['image'];
@@ -286,12 +284,12 @@ function update_tad_player($psn = '', $file = [])
         $youtube_id = Tools::getYTid($youtube);
         $image      = "https://i3.ytimg.com/vi/{$youtube_id}/0.jpg";
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($image, $pic_s_file, 480);
+        tp_remote_thumb($image, $pic_s_file);
         // $image_sql = ", image = '{$image}'";
     } elseif ('' !== $posted_image && $posted_image !== $image && '' !== ($image_url = tp_public_url($posted_image))) {
         // 只有使用者改了圖片網址才重新抓取（並做 SSRF 檢查）
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($image_url, $pic_s_file, 480);
+        tp_remote_thumb($image_url, $pic_s_file);
         $image = $image_url;
     }
 
@@ -404,6 +402,7 @@ function upload_pic($psn = '', $update_sql = false)
     $img_handle = new \Verot\Upload\Upload($_FILES['image'], 'zh_TW');
     if ($img_handle->uploaded) {
         //$name=substr($_FILES['image']['name'],0,-4);
+        $img_handle->allowed            = Tools::$ok_image_mime;
         $img_handle->file_safe_name     = false;
         $img_handle->file_new_name_body = (string) ($psn);
         $img_handle->image_convert      = 'png';
@@ -455,6 +454,7 @@ function upload_logo($psn = '')
     $img_handle = new \Verot\Upload\Upload($_FILES['logo'], 'zh_TW');
     if ($img_handle->uploaded) {
         //$name=substr($_FILES['image']['name'],0,-4);
+        $img_handle->allowed            = Tools::$ok_image_mime;
         $img_handle->file_safe_name     = false;
         $img_handle->file_new_name_body = (string) ($psn);
         $img_handle->image_convert      = 'png';

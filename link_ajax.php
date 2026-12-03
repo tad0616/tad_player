@@ -8,9 +8,18 @@ require_once __DIR__ . '/header.php';
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
 
+// 只給本站上傳表單用：限同源 POST、須有發表權，避免被當成對外抓取的代理
+Tools::chk_same_origin_post();
+if (!$isUploader and !$tad_player_adm) {
+    exit;
+}
+
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+
 $url = Request::getUrl('url');
 
-// 解析不出 ID 就不對外連線；抓取失敗時各欄位回空字串
+// 解析不出 ID 就不對外連線（getYTid 只回傳 [A-Za-z0-9_-]，對外只會連 youtube.com）；抓取失敗時各欄位回空字串
 $youtube_id = empty($url) ? '' : Tools::getYTid($url);
 if ('' !== $youtube_id) {
     $data               = getUrlData("https://www.youtube.com/watch?v={$youtube_id}");
@@ -22,13 +31,14 @@ if ('' !== $youtube_id) {
     $web['author'] = $ytb['author_name'] ?? '';
     $web['title']  = $ytb['title'] ?? '';
 
-    echo json_encode($web);
+    echo json_encode($web, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 }
 
+// 只抓一次，不跟隨頁面內的 <meta http-equiv="refresh">
 function getUrlData($url)
 {
     $result   = false;
-    $contents = getUrlContents($url);
+    $contents = Utility::vita_get_url_content($url);
     if (isset($contents) && is_string($contents)) {
         $title    = null;
         $metaTags = null;
@@ -58,23 +68,4 @@ function getUrlData($url)
     }
 
     return $result;
-}
-
-function getUrlContents($url, $maximumRedirections = null, $currentRedirection = 0)
-{
-    $result   = false;
-    $contents = Utility::vita_get_url_content($url);
-    if (isset($contents) && is_string($contents)) {
-        preg_match_all('/<[\s]*meta[\s]*http-equiv="?REFRESH"?' . '[\s]*content="?[0-9]*;[\s]*URL[\s]*=[\s]*([^>"]*)"?' . '[\s]*[\/]?[\s]*>/si', $contents, $match);
-        if (isset($match) && is_array($match) && 2 == count($match) && 1 == count($match[1])) {
-            if (!isset($maximumRedirections) || $currentRedirection < $maximumRedirections) {
-                return getUrlContents($match[1][0], $maximumRedirections, ++$currentRedirection);
-            }
-            $result = false;
-        } else {
-            $result = $contents;
-        }
-    }
-
-    return $contents;
 }

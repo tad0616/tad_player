@@ -16,12 +16,15 @@ $psn      = Request::getInt('psn');
 $pcsn     = Request::getInt('pcsn');
 $new_pcsn = Request::getInt('new_pcsn');
 
-// 寫入型 op 限 POST 並驗 token（mk_* 重建類為冪等動作，維持 GET）
+// 寫入型 op 限 POST 並驗 token（mk_*_json 為冪等重建，維持 GET；mk_thumb 另以網址 token 驗證）
 $write_ops = ['del', 'move', 'add_title', 'add_info', 'update_wh', 'insert_tad_player_cate', 'update_tad_player_cate', 'delete_tad_player_cate'];
 if (in_array($op, $write_ops, true)) {
     if ('POST' !== $_SERVER['REQUEST_METHOD']) {
         redirect_header($_SERVER['PHP_SELF'], 3, _TAD_PERMISSION_DENIED);
     }
+    Utility::xoops_security_check();
+}
+if ('mk_thumb' === $op) {
     Utility::xoops_security_check();
 }
 
@@ -107,6 +110,7 @@ switch ($op) {
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('now_op', $op);
 $xoopsTpl->assign('tad_player_adm', $tad_player_adm);
+$xoopsTpl->assign('mk_thumb_token', $GLOBALS['xoopsSecurity']->createToken());
 Utility::token_form();
 require_once __DIR__ . '/footer.php';
 
@@ -497,6 +501,11 @@ function mk_thumb($pcsn = '')
 
     while (list($psn, $image) = $xoopsDB->fetchRow($result) ?: null) {
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($image, $pic_s_file, 480);
+        $local      = Tools::_TAD_PLAYER_IMG_DIR . "{$psn}.png";
+        if (0 === mb_strpos((string) $image, 'http')) {
+            tp_remote_thumb($image, $pic_s_file);
+        } elseif (is_file($local)) {
+            Utility::generateThumbnail($local, $pic_s_file, 480);
+        }
     }
 }

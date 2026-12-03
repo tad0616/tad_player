@@ -61,11 +61,14 @@ function count_video_num($pcsn = '0')
     $pic = '';
 
     //該目錄影片數
-    $sql    = 'SELECT `psn`, `image`, `location` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` = ? ORDER BY RAND()';
+    $sql    = 'SELECT `psn`, `image`, `location`, `enable_group` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` = ? ORDER BY RAND()';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $count = $xoopsDB->getRowsNum($result);
-    while (list($psn, $image, $location) = $xoopsDB->fetchRow($result) ?: null) {
+    while (list($psn, $image, $location, $enable_group) = $xoopsDB->fetchRow($result) ?: null) {
+        if ('' !== (string) $enable_group) {
+            continue; // 受限影片不拿來當分類封面
+        }
         if (0 === mb_strpos($image, 'http')) {
             $pic = $image;
             break;
@@ -93,7 +96,7 @@ function count_video_num($pcsn = '0')
 function get_cate_image($pcsn = '0')
 {
     global $xoopsDB;
-    $sql    = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` = ? AND `image` != "" ORDER BY RAND() LIMIT 0,1';
+    $sql    = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` = ? AND `image` != "" AND `enable_group` = "" ORDER BY RAND() LIMIT 0,1';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     list($psn, $image) = $xoopsDB->fetchRow($result) ?: null;
@@ -131,7 +134,7 @@ function chk_upload_write($pcsn = 0, $keep_pcsn = 0)
     chk_post_token();
 
     $pcsn    = (int) $pcsn;
-    $new_sub = '' !== trim((string) ($_POST['new_pcsn'] ?? '')) && _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn'];
+    $new_sub = '' !== tp_new_cate_name();
     $keep    = $pcsn === (int) $keep_pcsn && !$new_sub;
     // 新分類掛在根層級（pcsn=0）只限模組管理員
     if (0 === $pcsn && $new_sub && !$tad_player_adm) {
@@ -186,8 +189,12 @@ function tp_public_url($url = '')
     if (!in_array($scheme, ['http', 'https'], true) || '' === $host || !filter_var($url, FILTER_VALIDATE_URL)) {
         return '';
     }
+    $port = parse_url($url, PHP_URL_PORT);
     if ($host === strtolower((string) parse_url(XOOPS_URL, PHP_URL_HOST))) {
-        return $url;
+        return parse_url(XOOPS_URL, PHP_URL_PORT) === $port ? $url : '';
+    }
+    if (null !== $port && !in_array($port, [80, 443], true)) {
+        return '';
     }
     $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
     if (empty($ips)) {
@@ -200,6 +207,60 @@ function tp_public_url($url = '')
     }
 
     return $url;
+}
+
+// 抓遠端圖片做縮圖（取代 Utility::generateThumbnail() 直接抓網址）：
+// 只接受 tp_public_url() 通過的網址，連線釘在當下驗證過的 IPv4（擋轉址、DNS rebinding、IPv6 繞道），
+// 不跟隨轉址、驗 TLS、限 10MB，暫存檔一定刪除
+function tp_remote_thumb($url = '', $dest = '', $width = 480)
+{
+    $url = tp_public_url($url);
+    if ('' === $url || !function_exists('curl_init')) {
+        return false;
+    }
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $port = parse_url($url, PHP_URL_PORT) ?: ('https' === strtolower((string) parse_url($url, PHP_URL_SCHEME)) ? 443 : 80);
+    $ip   = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+    $self = $host === strtolower((string) parse_url(XOOPS_URL, PHP_URL_HOST));
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) or (!$self and !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE))) {
+        return false;
+    }
+
+    $max = 10 * 1024 * 1024;
+    $tmp = tempnam(sys_get_temp_dir(), 'tp_');
+    $fp  = fopen($tmp, 'wb');
+    $ch  = curl_init($url);
+    $opt = [
+        CURLOPT_RESOLVE          => ["{$host}:{$port}:{$ip}"],
+        CURLOPT_PROTOCOLS        => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_FOLLOWLOCATION   => false,
+        CURLOPT_FILE             => $fp,
+        CURLOPT_CONNECTTIMEOUT   => 5,
+        CURLOPT_TIMEOUT          => 20,
+        CURLOPT_MAXFILESIZE      => $max,
+        CURLOPT_NOPROGRESS       => false,
+        CURLOPT_PROGRESSFUNCTION => function ($ch, $total, $now) use ($max) {
+            return $now > $max ? 1 : 0;
+        },
+    ];
+    if (defined('CURLSSLOPT_NATIVE_CA')) {
+        $opt[CURLOPT_SSL_OPTIONS] = CURLSSLOPT_NATIVE_CA; // Windows 未設 curl.cainfo 時改用系統憑證庫
+    }
+    curl_setopt_array($ch, $opt);
+    $ok = curl_exec($ch) && 200 === curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    fclose($fp);
+    try {
+        if ($ok and false !== @getimagesize($tmp)) {
+            Utility::generateThumbnail($tmp, $dest, $width);
+        } else {
+            $ok = false;
+        }
+    } finally {
+        is_file($tmp) && unlink($tmp);
+    }
+
+    return $ok;
 }
 
 // 影片位址：外部連結限 http(s)，其餘視為本機檔名只取 basename
@@ -260,16 +321,34 @@ function chk_video_owner($psn = 0)
     return $file;
 }
 
-//新增資料到tad_player_cate中
+// 表單「新增分類」欄位：去空白並排除預設提示字；回傳 '' 表示不建新分類
+// chk_upload_write() 與 add_tad_player_cate() 都靠它判斷，兩邊才不會不一致
+function tp_new_cate_name()
+{
+    $name = trim((string) ($_POST['new_pcsn'] ?? ''));
+
+    return _MD_TADPLAYER_NEW_PCSN === $name ? '' : $name;
+}
+
+// 上傳影片檔副檔名須在白名單內（擋 .svg、.html 等同源可執行檔）
+function tp_chk_video_ext($name = '')
+{
+    if (!in_array(mb_strtolower(pathinfo((string) $name, PATHINFO_EXTENSION)), Tools::$ok_video_ext, true)) {
+        redirect_header('uploads.php', 5, _MD_TADPLAYER_FILE_TYPE_INVALID);
+    }
+}
+
+//新增資料到tad_player_cate中；沒填新分類時回傳表單選的分類
 function add_tad_player_cate()
 {
     global $xoopsDB;
-    if (empty($_POST['new_pcsn'])) {
-        return;
+    $name = tp_new_cate_name();
+    if ('' === $name) {
+        return (int) ($_POST['pcsn'] ?? 0);
     }
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player_cate') . '` (`of_csn`, `title`, `enable_group`, `sort`) VALUES (?, ?, ?, ?)';
-    Utility::query($sql, 'issi', [(int) $_POST['pcsn'], tp_text($_POST['new_pcsn']), '1', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'issi', [(int) $_POST['pcsn'], tp_text($name), '1', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $pcsn = $xoopsDB->getInsertId();

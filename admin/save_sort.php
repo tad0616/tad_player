@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/function.php';
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
 // 寫入只接受本站送出的 POST（排序、拖曳都由 TadTools 的 JS 以 $.post 送出，不帶 token）
-\XoopsModules\Tad_player\Tools::chk_admin_ajax();
+\XoopsModules\Tad_player\Tools::chk_same_origin_post();
 $sort = 1;
 foreach ((array) ($_POST['psn'] ?? []) as $sn) {
     $sn = (int) $sn;

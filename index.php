@@ -56,6 +56,10 @@ function list_tad_player($pcsn = '')
 {
     global $xoopsDB, $xoopsModuleConfig, $xoopsUser, $xoopsTpl;
 
+    if (!empty($pcsn) and !in_array($pcsn, Tools::chk_cate_power())) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
+
     $SweetAlert2 = new SweetAlert2();
     $SweetAlert2->setVar('method', 'post');
     $token = $GLOBALS['xoopsSecurity']->createToken();
@@ -87,7 +91,7 @@ function list_tad_player($pcsn = '')
     $ok_cat = Tools::chk_cate_power();
 
     //目前使用者所屬群組
-    $user_group = [];
+    $user_group = [XOOPS_GROUP_ANONYMOUS];
     if ($xoopsUser) {
         $user_group = $xoopsUser->getGroups();
     }
@@ -207,7 +211,7 @@ function list_tad_player_cate($pcsn = '0')
     global $xoopsDB, $xoopsUser, $xoopsConfig;
 
     //目前使用者所屬群組
-    $user_group = [];
+    $user_group = [XOOPS_GROUP_ANONYMOUS];
     if ($xoopsUser) {
         $user_group = $xoopsUser->getGroups();
     }

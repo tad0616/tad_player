@@ -25,8 +25,9 @@ switch ($op) {
 
     case 'save_rating':
         // StarRating::save_rating() 會把 mod_name 串進資料表名、rank 原樣輸出，參數一律由模組固定
-        // ponytail: TadTools 的評分 $.post 不帶 token，CSRF 要等 TadTools 支援後再補
-        if ('POST' !== $_SERVER['REQUEST_METHOD'] or !$xoopsUser or empty($xoopsModuleConfig['use_star_rating'])
+        // TadTools 的評分 $.post 不帶 token，先以同源檢查擋 CSRF
+        Tools::chk_same_origin_post();
+        if (!$xoopsUser or empty($xoopsModuleConfig['use_star_rating'])
             or $rank < 1 or $rank > 10 or !can_view_video(Tools::get_tad_player($col_sn))) {
             exit;
         }
@@ -63,7 +64,7 @@ function play($get_psn = '')
 
     $file = Tools::get_tad_player($get_psn);
     if (!can_view_video($file)) {
-        redirect_header('index.php', 3, sprintf(_MD_TADPLAYER_NO_POWER, $file['title'] ?? ''));
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
     add_counter($get_psn);
@@ -143,11 +144,14 @@ function get_cate_play($get_psn = '')
     global $xoopsDB, $xoopsTpl;
     $file = Tools::get_tad_player($get_psn);
 
-    $sql    = 'SELECT `a`.`psn`, `a`.`title`, `b`.`title` FROM `' . $xoopsDB->prefix('tad_player') . '` AS `a` LEFT JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS `b` ON `a`.`pcsn` = `b`.`pcsn` WHERE `a`.`pcsn` = ? ORDER BY `a`.`sort`, `a`.`post_date` DESC';
+    $sql    = 'SELECT `a`.`psn`, `a`.`title`, `b`.`title`, `a`.`enable_group` FROM `' . $xoopsDB->prefix('tad_player') . '` AS `a` LEFT JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS `b` ON `a`.`pcsn` = `b`.`pcsn` WHERE `a`.`pcsn` = ? ORDER BY `a`.`sort`, `a`.`post_date` DESC';
     $result = Utility::query($sql, 'i', [$file['pcsn']]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $option = '';
-    while (list($psn, $title, $cate_title) = $xoopsDB->fetchRow($result) ?: null) {
+    while (list($psn, $title, $cate_title, $enable_group) = $xoopsDB->fetchRow($result) ?: null) {
+        if (!Tools::can_view(['enable_group' => $enable_group])) {
+            continue;
+        }
         $selected = ($psn == $get_psn) ? 'selected' : '';
         $option .= "<option value='{$psn}' $selected>$title</option>\n";
     }

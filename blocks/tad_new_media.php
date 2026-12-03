@@ -1,8 +1,12 @@
 <?php
 
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tad_player\Tools;
 if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+}
+if (!class_exists('XoopsModules\Tad_player\Tools')) {
+    require XOOPS_ROOT_PATH . '/modules/tad_player/preloads/autoloader.php';
 }
 
 //區塊主函式 (影音播放器區塊2說明)
@@ -10,17 +14,23 @@ function tad_new_media($options)
 {
     global $xoopsDB;
 
-    $sql = 'SELECT `psn`, `title`, `creator`, `location`, `image`, `info`, `uid`, `post_date`, `enable_group`, `counter` FROM `' . $xoopsDB->prefix('tad_player') . '` ORDER BY `post_date` DESC LIMIT 0, ?';
+    $sql = 'SELECT `psn`, `pcsn`, `title`, `creator`, `location`, `image`, `info`, `uid`, `post_date`, `enable_group`, `counter` FROM `' . $xoopsDB->prefix('tad_player') . '` ORDER BY `post_date` DESC LIMIT 0, ?';
     $result = Utility::query($sql, 'i', [$options[0]]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $i = 0;
     $block = [];
-    while (list($psn, $title, $creator, $location, $image, $info, $uid, $post_date, $enable_group, $counter) = $xoopsDB->fetchRow($result) ?: null) {
+    $ok_cat = Tools::chk_cate_power();
+    $mode   = in_array((string) ($options[1] ?? ''), ['0', '1', '2'], true) ? $options[1] : '0';
+    // ponytail: 先 LIMIT 再過濾，受限影片多時顯示筆數會少於設定值
+    while (list($psn, $pcsn, $title, $creator, $location, $image, $info, $uid, $post_date, $enable_group, $counter) = $xoopsDB->fetchRow($result) ?: null) {
+        if ((!empty($pcsn) and !in_array($pcsn, $ok_cat)) or !Tools::can_view(['enable_group' => $enable_group])) {
+            continue;
+        }
         $block[$i]['psn'] = $psn;
         $block[$i]['title'] = $title;
         $block[$i]['location'] = $location;
         $block[$i]['creator'] = $creator;
-        $block[$i]['mode'] = $options[1];
+        $block[$i]['mode'] = $mode;
         $block[$i]['info'] = $info;
         $block[$i]['uid'] = $uid;
         $block[$i]['post_date'] = mb_substr($post_date, 5, 5);

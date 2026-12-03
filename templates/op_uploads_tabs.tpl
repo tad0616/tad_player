@@ -55,23 +55,20 @@
         $('#youtube').on('change', function() {
           $('#title').val($('#youtube').val());
           $.post("link_ajax.php", { url: $('#youtube').val()},
-           function(data) {
-            var obj = JSON.parse(data);
+           function(obj) {
               $('#title').val(obj.title);
               $('#creator').val(obj.author);
               CKEDITOR.instances.editor_content.setData(obj.description);
-           });
+           }, 'json');
         });
 
         $('#LinkGet').click(function() {
           $.post("link_ajax.php", { url: $('#youtube').val()},
-           function(data) {
-            console.log(data);
-            var obj = JSON.parse(data);
+           function(obj) {
               $('#title').val(obj.title);
               $('#creator').val(obj.author);
               CKEDITOR.instances.editor_content.setData(obj.description);
-           });
+           }, 'json');
         });
       });
     </script>

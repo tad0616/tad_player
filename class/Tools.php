@@ -11,8 +11,9 @@ class Tools
     const _TAD_PLAYER_IMG_DIR    = XOOPS_ROOT_PATH . '/uploads/tad_player/img/';
     const _TAD_PLAYER_FLV_URL    = XOOPS_URL . '/uploads/tad_player/flv/';
     const _TAD_PLAYER_IMG_URL    = XOOPS_URL . '/uploads/tad_player/img/';
-    public static $ok_video_ext  = ['flv', 'mp4', 'm4v', 'f4v', 'mov', 'mp3', 'webm', 'ogv', 'ogg', 'swf', '3gp', '3g2', 'aac', 'm4a'];
+    public static $ok_video_ext  = ['flv', 'mp4', 'm4v', 'f4v', 'mov', 'mp3', 'webm', 'ogv', 'ogg', '3gp', '3g2', 'aac', 'm4a'];
     public static $ok_image_ext  = ['jpg', 'png', 'gif'];
+    public static $ok_image_mime = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
     //以流水號取得某筆tad_player資料
     public static function get_tad_player($psn = '')
@@ -234,13 +235,17 @@ class Tools
         return (bool) array_intersect(explode(',', $file['enable_group']), $user_group);
     }
 
-    // 後台 AJAX 寫入（TadTools Ztree／排序 JS 不帶 token）：限 POST 且 Origin／Referer 須為本站，擋 CSRF
+    // 不帶 token 的 AJAX 寫入（TadTools Ztree／排序／評分 JS）：限 POST 且 Origin／Referer 須與 XOOPS_URL 同源（scheme+host+port），擋 CSRF
     // ponytail: 改成帶 XOOPS_TOKEN_REQUEST 需動 TadTools 的 JS；屆時換成 Utility::xoops_security_check()
-    public static function chk_admin_ajax()
+    public static function chk_same_origin_post()
     {
+        $origin = function ($url) {
+            $p = parse_url((string) $url) ?: [];
+
+            return strtolower(($p['scheme'] ?? '') . '://' . ($p['host'] ?? '') . ':' . ($p['port'] ?? ''));
+        };
         $from = $_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
-        if ('POST' !== $_SERVER['REQUEST_METHOD'] or '' === $from
-            or strtolower((string) parse_url($from, PHP_URL_HOST)) !== strtolower((string) parse_url(XOOPS_URL, PHP_URL_HOST))) {
+        if ('POST' !== $_SERVER['REQUEST_METHOD'] or '' === $from or $origin($from) !== $origin(XOOPS_URL)) {
             exit;
         }
     }

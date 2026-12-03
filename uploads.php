@@ -410,8 +410,12 @@ function upload_pic($psn = '', $update_sql = false)
         $img_handle->image_x            = 1024;
         $img_handle->image_ratio_y      = true;
         $img_handle->process(Tools::_TAD_PLAYER_IMG_DIR);
+        if (!$img_handle->processed) {
+            redirect_header($_SERVER['PHP_SELF'], 3, 'Error:' . $img_handle->error);
+        }
 
-        //製作縮圖
+        //製作縮圖（process() 結束會 init() 重設所有設定，白名單要重設，否則縮圖會放行 SVG 等 image/*）
+        $img_handle->allowed            = Tools::$ok_image_mime;
         $img_handle->file_safe_name     = false;
         $img_handle->file_new_name_body = "s_{$psn}";
         $img_handle->image_convert      = 'png';

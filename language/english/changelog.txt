@@ -1,3 +1,19 @@
+Tad Player 4.2 (released 2026-12-03)
+====================================
+1. Fixed incorrect data when using YouTube short URLs.
+2. Support PHP 8.5, Smarty 5 and jQuery 4, fixed various warning messages
+3. Unified view permission checks for categories and videos, so restricted videos no longer leak through search, blocks, playlists and the API
+4. Only the uploader and administrators can edit or delete a video; write actions in front end and admin now require a security token
+5. Fixed batch import having no permission check and failing to import
+6. Uploads use an extension whitelist; covers and logos no longer accept SVG; removed swf support
+7. Cover image URLs can no longer access the internal network
+8. New categories created in the front end inherit the parent category permissions
+9. Fixed batch move, title, description and size changes in admin applying only to the first item
+10. Fixed new sub-categories in admin becoming root categories, and failure when deleting a category
+11. Fixed errors caused by missing constants in the English language pack
+12. Template accessibility improvements and Bootstrap 5 layout adjustments
+13. Added table indexes for sorting to improve query performance
+
 Tad Player 4.1 (released 2025-06-24)
 ====================================
 1. Fixed the problem of incorrect permissions when publishing.

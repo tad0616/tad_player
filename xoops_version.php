@@ -4,7 +4,7 @@ global $xoopsConfig;
 
 //---模組基本資訊---//
 $modversion['name']        = _MI_TADPLAYER_NAME;
-$modversion['version']     = $_SESSION['xoops_version'] >= 20511 ? '4.1.0-Stable' : '4.1';
+$modversion['version']     = $_SESSION['xoops_version'] >= 20511 ? '4.2.0-Stable' : '4.2';
 $modversion['description'] = _MI_TADPLAYER_DESC;
 $modversion['author']      = _MI_TADPLAYER_AUTHOR;
 $modversion['credits']     = _MI_TADPLAYER_CREDITS;
@@ -15,7 +15,7 @@ $modversion['image']       = 'images/logo_' . $xoopsConfig['language'] . '.png';
 $modversion['dirname']     = basename(__DIR__);
 
 //---模組狀態資訊---//
-$modversion['release_date']        = '2025-06-24';
+$modversion['release_date']        = '2026-12-03';
 $modversion['module_website_url']  = 'https://tad0616.net/';
 $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status']       = 'release';

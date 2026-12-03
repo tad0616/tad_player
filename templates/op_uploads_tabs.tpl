@@ -3,8 +3,8 @@
 <script type="text/javascript">
   $(document).ready(function() {
     var $tabs = $("#tad_player_upload_tabs").tabs();
-    var last_tab=$tabs.size()-1;
-    <{if $show_to_batch_upload|default:false}>$tabs.tabs("select", last_tab);<{/if}>
+    var last_tab = $("#tad_player_upload_tabs > ul > li").length - 1;
+    <{if $show_to_batch_upload|default:false}>$tabs.tabs("option", "active", last_tab);<{/if}>
   });
 </script>
 
@@ -89,17 +89,17 @@
           </div>
           <div class="col-sm-8">
             <div id="flv_local">
-              <input type="file" name="location" id="location" class="form-control" value="<{$location|default:''}>">
+              <input type="file" name="location" id="location" class="form-control" value="<{$location|default:''|escape:'html'}>">
             </div>
 
             <div id="flv_link">
-              <input type="text" name="location" id="location" class="form-control" value="<{$location|default:''}>" placeholder="<{$smarty.const._MD_TADPLAYER_FLV_LINK}>">
+              <input type="text" name="location" id="location" class="form-control" value="<{$location|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_FLV_LINK}>">
             </div>
 
             <div id="flv_youtube">
               <div class="row">
                 <div class="col-sm-9">
-                  <input type="text" name="youtube" id="youtube" class="form-control" value="<{$youtube|default:''}>" placeholder="<{$smarty.const._MD_TADPLAYER_YOUTUBE_LINK}>">
+                  <input type="text" name="youtube" id="youtube" class="form-control" value="<{$youtube|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_YOUTUBE_LINK}>">
                 </div>
                 <div class="col-sm-3">
                   <button type="button" class="btn btn-info" id="LinkGet"><{$smarty.const._MD_TADPLAYER_AUTO_GET}></button>
@@ -118,10 +118,10 @@
           </div>
           <div class="col-sm-8">
             <div id="img_local">
-              <input type="file" name="image" class="form-control" value="<{$image|default:''}>">
+              <input type="file" name="image" class="form-control" value="<{$image|default:''|escape:'html'}>">
             </div>
             <div id="img_link">
-              <input type="text" name="image" class="form-control" value="<{$image|default:''}>" placeholder="<{$smarty.const._MD_TADPLAYER_IMG_LINK}>">
+              <input type="text" name="image" class="form-control" value="<{$image|default:''|escape:'html'}>" placeholder="<{$smarty.const._MD_TADPLAYER_IMG_LINK}>">
             </div>
           </div>
         </div>
@@ -171,7 +171,7 @@
         <div class="col-sm-10">
           <{foreach from=$group_arr key=group_id item=group_name}>
             <div class="form-check form-check-inline">
-              <input class="form-check-input" type="checkbox" name="enable_group[]" id="enable_group<{$group_id|default:''}>" value="<{$group_id|default:''}>" <{if $group_id|in_array:$enable_group}>checked<{/if}>>
+              <input class="form-check-input" type="checkbox" name="enable_group[]" id="enable_group<{$group_id|default:''}>" value="<{$group_id|default:''}>" <{if isset($enable_checked[$group_id])}>checked<{/if}>>
               <label class="form-check-label" for="enable_group<{$group_id|default:''}>"><{$group_name|default:''}></label>
             </div>
           <{/foreach}>
@@ -185,6 +185,7 @@
       <div class="text-center">
         <input type="hidden" name="op" value="<{$next_op|default:''}>">
         <input type="hidden" name="psn" value="<{$psn|default:''}>">
+        <{$token_form|default:''}>
         <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
       </div>
 

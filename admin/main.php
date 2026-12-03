@@ -1,7 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\Ztree;
 use XoopsModules\Tad_player\Tools;
@@ -15,6 +15,15 @@ $op       = Request::getString('op');
 $psn      = Request::getInt('psn');
 $pcsn     = Request::getInt('pcsn');
 $new_pcsn = Request::getInt('new_pcsn');
+
+// 寫入型 op 限 POST 並驗 token（mk_* 重建類為冪等動作，維持 GET）
+$write_ops = ['del', 'move', 'add_title', 'add_info', 'update_wh', 'insert_tad_player_cate', 'update_tad_player_cate', 'delete_tad_player_cate'];
+if (in_array($op, $write_ops, true)) {
+    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _TAD_PERMISSION_DENIED);
+    }
+    Utility::xoops_security_check();
+}
 
 switch ($op) {
     //重作清單
@@ -98,6 +107,7 @@ switch ($op) {
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('now_op', $op);
 $xoopsTpl->assign('tad_player_adm', $tad_player_adm);
+Utility::token_form();
 require_once __DIR__ . '/footer.php';
 
 /*-----------function區--------------*/
@@ -123,11 +133,7 @@ function list_tad_player($pcsn = '')
     $i = 0;
 
     $data = [];
-    while (false !== ($all = $xoopsDB->fetchArray($result))) {
-        foreach ($all as $k => $v) {
-            $$k = $v;
-        }
-
+    while (list($psn, $title, $location, $image, $info, $width, $height, $counter, $enable_group, $uid, $post_date) = $xoopsDB->fetchRow($result) ?: null) {
         $g_txt = Utility::txt_to_group_name($enable_group, _MA_TADPLAYER_ALL_OK, ', ');
 
         if (0 === mb_strpos($image, 'http')) {
@@ -155,7 +161,8 @@ function list_tad_player($pcsn = '')
         $data[$i]['pcsn']      = $pcsn;
         $data[$i]['uid_name']  = $uid_name;
         $data[$i]['counter']   = $counter;
-        $data[$i]['width']     = $height;
+        $data[$i]['width']     = $width;
+        $data[$i]['height']    = $height;
         $data[$i]['post_date'] = $post_date;
         $data[$i]['g_txt']     = $g_txt;
         $data[$i]['info']      = $info;
@@ -170,8 +177,10 @@ function list_tad_player($pcsn = '')
     $xoopsTpl->assign('data', $data);
     $xoopsTpl->assign('cate', $cate);
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_player_cate_func', 'main.php?op=delete_tad_player_cate&pcsn=', 'pcsn');
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $token = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert2->render('delete_tad_player_cate_func', "main.php?op=delete_tad_player_cate&XOOPS_TOKEN_REQUEST={$token}&pcsn=", 'pcsn');
 }
 
 //列出所有tad_player_cate資料
@@ -183,7 +192,7 @@ function list_tad_player_cate_tree($def_pcsn = '')
     $sql        = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
     $result     = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($count, $pcsn) = $xoopsDB->fetchRow($result)) {
+    while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         $cate_count[$pcsn] = $count;
     }
 
@@ -196,11 +205,13 @@ function list_tad_player_cate_tree($def_pcsn = '')
     $sql    = 'SELECT `pcsn`, `of_csn`, `title` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` ORDER BY `sort`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($pcsn, $of_csn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $of_csn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         $font_style      = $def_pcsn == $pcsn ? ", font:{'background-color':'yellow', 'color':'black'}" : '';
         $open            = in_array($pcsn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($cate_count[$pcsn]) ? '' : " ({$cate_count[$pcsn]})";
-        $data[]          = "{ id:{$pcsn}, pId:{$of_csn}, name:'{$title}{$display_counter}', url:'main.php?pcsn={$pcsn}', open: {$open} ,target:'_self' {$font_style}}";
+        // zTree 以純文字顯示 name（nameIsHTML: false），先還原實體再做 JS 字串編碼
+        $js_name         = json_encode(htmlspecialchars_decode($title, ENT_QUOTES) . $display_counter, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+        $data[]          = "{ id:{$pcsn}, pId:{$of_csn}, name:{$js_name}, url:'main.php?pcsn={$pcsn}', open: {$open} ,target:'_self' {$font_style}}";
     }
 
     $json = implode(",\n", $data);
@@ -234,7 +245,7 @@ function mk_all_json($the_pcsn = '')
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $log = '';
-    while (list($pcsn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         Tools::mk_list_json($pcsn);
         $log .= sprintf(_MA_TADPLAYER_XML_OK, $title) . '<br>';
     }
@@ -245,8 +256,7 @@ function mk_all_json($the_pcsn = '')
 //批次刪除
 function batch_del()
 {
-    // die(var_dump($_POST['video']));
-    foreach ($_POST['video'] as $psn) {
+    foreach (explode(',', video_ids()) as $psn) {
         delete_tad_player($psn);
     }
 }
@@ -255,20 +265,18 @@ function batch_del()
 function batch_move($new_pcsn = '')
 {
     global $xoopsDB;
-    $videos = implode(',', $_POST['video']);
-    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `pcsn` = ? WHERE `psn` IN (?)';
-    Utility::query($sql, 'is', [$new_pcsn, $videos]) or Utility::web_error($sql, __FILE__, __LINE__);
-
-    return;
+    $videos = video_ids();
+    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `pcsn` = ? WHERE `psn` IN (' . $videos . ')';
+    Utility::query($sql, 'i', [$new_pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
 //批次新增標題
 function batch_add_title()
 {
     global $xoopsDB;
-    $videos = implode(',', $_POST['video']);
+    $videos = video_ids();
     $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `title` = ? WHERE `psn` IN(' . $videos . ')';
-    Utility::query($sql, 's', [$_POST['add_title']]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 's', [tp_text($_POST['add_title'])]) or Utility::web_error($sql, __FILE__, __LINE__);
 
 }
 
@@ -276,22 +284,27 @@ function batch_add_title()
 function batch_add_info()
 {
     global $xoopsDB;
-    $videos = implode(',', $_POST['video']);
-    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `info` = ? WHERE `psn` IN (?)';
-    Utility::query($sql, 'ss', [$_POST['add_info'], $videos]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $videos = video_ids();
+    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `info` = ? WHERE `psn` IN (' . $videos . ')';
+    Utility::query($sql, 's', [tp_text($_POST['add_info'])]) or Utility::web_error($sql, __FILE__, __LINE__);
+}
 
-    return $sn;
+// 勾選的影片編號，一律轉整數後以逗號串接（IN 子句無法用單一 ? 綁定）
+// 沒勾選時回 '0'：psn 由 1 起算，IN (0) 不會命中任何資料
+function video_ids()
+{
+    $ids = array_filter(array_map('intval', (array) ($_POST['video'] ?? [])));
+
+    return implode(',', $ids) ?: '0';
 }
 
 //批次更新寬與高
 function update_wh()
 {
     global $xoopsDB;
-    $videos = implode(',', $_POST['video']);
-    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `width` = ?, `height` = ? WHERE `psn` IN(?)';
-    Utility::query($sql, 'iis', [$_POST['width'], $_POST['height'], $videos]) or Utility::web_error($sql, __FILE__, __LINE__);
-
-    return $sn;
+    $videos = video_ids();
+    $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `width` = ?, `height` = ? WHERE `psn` IN(' . $videos . ')';
+    Utility::query($sql, 'ii', [(int) $_POST['width'], (int) $_POST['height']]) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
 //tad_player_cate編輯表單
@@ -362,9 +375,23 @@ function auto_get_csn_sort($pcsn = '')
     $sql    = 'SELECT MAX(`sort`) FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? GROUP BY `of_csn`';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    list($max_sort) = $xoopsDB->fetchRow($result);
+    list($max_sort) = $xoopsDB->fetchRow($result) ?: null;
 
     return ++$max_sort;
+}
+
+// 分類表單的上層分類是多層連動選單 of_csn_menu[0..6]，取最深一層有選的值；都沒選＝根分類
+function posted_of_csn()
+{
+    $menu = (array) ($_POST['of_csn_menu'] ?? []);
+    krsort($menu);
+    foreach ($menu as $sn) {
+        if (!empty($sn)) {
+            return (int) $sn;
+        }
+    }
+
+    return 0;
 }
 
 //新增資料到tad_player_cate中
@@ -387,12 +414,12 @@ function insert_tad_player_cate()
         $enable_upload_group = implode(',', $_POST['enable_upload_group']);
     }
 
-    $of_csn = (int) $_POST['of_csn'];
-    $sort   = (int) $_POST['sort'];
-    $width  = (int) $_POST['width'];
-    $height = (int) $_POST['height'];
+    $of_csn = posted_of_csn(); // 原本讀不存在的 of_csn，新增的子分類一律變成根分類
+    $sort   = (int) ($_POST['sort'] ?? 0);
+    $width  = (int) ($_POST['width'] ?? 0);
+    $height = (int) ($_POST['height'] ?? 0);
 
-    $title = (string) $_POST['title'];
+    $title = tp_text($_POST['title']);
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player_cate') . '` (`of_csn`, `title`, `enable_group`, `enable_upload_group`, `sort`, `width`, `height`) VALUES (?, ?, ?, ?, ?, ?, ?)';
     Utility::query($sql, 'isssiii', [$of_csn, $title, $enable_group, $enable_upload_group, $sort, $width, $height]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -419,22 +446,13 @@ function update_tad_player_cate($pcsn = '')
     } else {
         $enable_upload_group = implode(',', $_POST['enable_upload_group']);
     }
-    krsort($_POST['of_csn_menu']);
-    foreach ($_POST['of_csn_menu'] as $sn) {
-        if (empty($sn)) {
-            continue;
-        }
-        $of_csn = $sn;
-        break;
-    }
-
-    $of_csn = (int) $of_csn;
-    $sort   = (int) $_POST['sort'];
-    $width  = (int) $_POST['width'];
-    $height = (int) $_POST['height'];
+    $of_csn = posted_of_csn();
+    $sort   = (int) ($_POST['sort'] ?? 0);
+    $width  = (int) ($_POST['width'] ?? 0);
+    $height = (int) ($_POST['height'] ?? 0);
     $pcsn   = (int) $pcsn;
 
-    $title = (string) $_POST['title'];
+    $title = tp_text($_POST['title']);
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_player_cate') . '` SET `of_csn`=?, `title`=?, `enable_group`=?, `enable_upload_group`=?, `sort`=?, `width`=?, `height`=? WHERE `pcsn`=?';
     Utility::query($sql, 'isssiiii', [$of_csn, $title, $enable_group, $enable_upload_group, $sort, $width, $height, $pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -451,10 +469,10 @@ function delete_tad_player_cate($pcsn = '')
     global $xoopsDB;
 
     //先找出底下所有影片
-    $sql = 'SELECT `psn` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn`=?';
-    Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $sql    = 'SELECT `psn` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn`=?';
+    $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($psn) = $xoopsDB->fetchRow($result)) {
+    while (list($psn) = $xoopsDB->fetchRow($result) ?: null) {
         delete_tad_player($psn);
     }
 
@@ -465,7 +483,8 @@ function delete_tad_player_cate($pcsn = '')
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `pcsn`=?';
     Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    unlink(Tools::_TAD_PLAYER_UPLOAD_DIR . "{$psn}_list.xml");
+    $list_json = Tools::_TAD_PLAYER_UPLOAD_DIR . "{$pcsn}_list.json";
+    is_file($list_json) && unlink($list_json);
 }
 
 //重作縮圖
@@ -476,11 +495,7 @@ function mk_thumb($pcsn = '')
     $sql    = 'SELECT `psn`,`image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn`=? ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (false !== ($all = $xoopsDB->fetchArray($result))) {
-        foreach ($all as $k => $v) {
-            $$k = $v;
-        }
-
+    while (list($psn, $image) = $xoopsDB->fetchRow($result) ?: null) {
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
         Utility::generateThumbnail($image, $pic_s_file, 480);
     }

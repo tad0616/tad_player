@@ -1,7 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\StarRating;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_player\Tools;
 /*-----------引入檔案區--------------*/
@@ -56,8 +56,10 @@ function list_tad_player($pcsn = '')
 {
     global $xoopsDB, $xoopsModuleConfig, $xoopsUser, $xoopsTpl;
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render("delete_tad_player_file_func", "play.php?op=delete_tad_player_file&pcsn={$pcsn}&psn=", 'psn');
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $token = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert2->render("delete_tad_player_file_func", "play.php?op=delete_tad_player_file&pcsn={$pcsn}&XOOPS_TOKEN_REQUEST={$token}&psn=", 'psn');
     //先找出底下分類
     $sub_cate = list_tad_player_cate($pcsn);
     $count    = empty($sub_cate) ? 0 : count($sub_cate);
@@ -97,7 +99,7 @@ function list_tad_player($pcsn = '')
 
     $data = $no_power = [];
     $i    = 0;
-    while (list($psn, $new_pcsn, $location, $title, $image, $info, $creator, $post_date, $counter, $enable_group, $cate_title, $of_csn) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $new_pcsn, $location, $title, $image, $info, $creator, $post_date, $counter, $enable_group, $cate_title, $of_csn) = $xoopsDB->fetchRow($result) ?: null) {
         if (!empty($new_pcsn) and !in_array($new_pcsn, $ok_cat)) {
             $no_power[] = $psn;
             //continue;
@@ -161,10 +163,14 @@ function list_tad_player($pcsn = '')
     }
 
     if (!empty($pcsn)) {
+        // 分類沒有影片時 $info／$pic 不存在；舊資料可能未跳脫，輸出前跳脫（不重複編碼）
+        $og_title = htmlspecialchars((string) ($cate[$pcsn] ?? ''), ENT_QUOTES, 'UTF-8', false);
+        $og_info  = htmlspecialchars((string) ($info ?? ''), ENT_QUOTES, 'UTF-8', false);
+        $og_pic   = htmlspecialchars((string) ($pic ?? ''), ENT_QUOTES, 'UTF-8', false);
         $xoops_module_header = "
-        <meta proprery=\"og:title\" content=\"{$cate[$pcsn]}\">
-        <meta proprery=\"og:description\" content=\"{$info}\">
-        <meta property=\"og:image\" content=\"{$pic}\">
+        <meta property=\"og:title\" content=\"{$og_title}\">
+        <meta property=\"og:description\" content=\"{$og_info}\">
+        <meta property=\"og:image\" content=\"{$og_pic}\">
         <meta property=\"og:video\" content=\"" . XOOPS_URL . "/modules/tad_player/index.php?pcsn=$pcsn\">
     ";
     } else {
@@ -187,7 +193,7 @@ function count_cate_num($pcsn = '0')
     $sql    = 'SELECT COUNT(*) FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=?';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    list($count) = $xoopsDB->fetchRow($result);
+    list($count) = $xoopsDB->fetchRow($result) ?: null;
     if (empty($count)) {
         $count = 0;
     }
@@ -206,12 +212,12 @@ function list_tad_player_cate($pcsn = '0')
         $user_group = $xoopsUser->getGroups();
     }
 
-    $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? ORDER BY `sort`';
+    $sql    = 'SELECT `pcsn`, `title`, `enable_group` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $data = [];
     $i    = 0;
-    while (list($pcsn, $of_csn, $title, $enable_group, $sort, $width, $height) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title, $enable_group) = $xoopsDB->fetchRow($result) ?: null) {
         //查看該分類是否允許目前使用者觀看
         $enable_group_arr = explode(',', $enable_group);
         $same             = array_intersect($enable_group_arr, $user_group);

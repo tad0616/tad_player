@@ -53,7 +53,6 @@ function playlist($pcsn = '0')
     if (empty($pcsn)) {
         $pcsn = 0;
     }
-    Tools::mk_list_json($pcsn);
     $cate = Tools::get_tad_player_cate($pcsn);
     $ok_cat = Tools::chk_cate_power();
 
@@ -63,7 +62,7 @@ function playlist($pcsn = '0')
 
     $playcode = Tools::play_code_player("tad_player_list{$pcsn}", $cate, $pcsn, 'playlist');
 
-    $title = (empty($cate[$pcsn])) ? '' : $cate[$pcsn];
+    $title = $cate['title'] ?? '';
 
     $xoopsTpl->assign('mode', 'list');
     $xoopsTpl->assign('title', $title);

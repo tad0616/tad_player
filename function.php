@@ -53,7 +53,7 @@ function count_video_num($pcsn = '0')
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $sub_count = 0;
-    while (list($sub_pcsn) = $xoopsDB->fetchRow($result)) {
+    while (list($sub_pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         $sub = count_video_num($sub_pcsn);
         $sub_count += $sub['num'];
     }
@@ -65,7 +65,7 @@ function count_video_num($pcsn = '0')
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $count = $xoopsDB->getRowsNum($result);
-    while (list($psn, $image, $location) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $image, $location) = $xoopsDB->fetchRow($result) ?: null) {
         if (0 === mb_strpos($image, 'http')) {
             $pic = $image;
             break;
@@ -96,12 +96,12 @@ function get_cate_image($pcsn = '0')
     $sql    = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` = ? AND `image` != "" ORDER BY RAND() LIMIT 0,1';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    list($psn, $image) = $xoopsDB->fetchRow($result);
+    list($psn, $image) = $xoopsDB->fetchRow($result) ?: null;
     if (empty($image)) {
         $sql    = 'SELECT `pcsn` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn` =? ORDER BY RAND()';
         $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        while (list($pcsn) = $xoopsDB->fetchRow($result)) {
+        while (list($pcsn) = $xoopsDB->fetchRow($result) ?: null) {
             $image = get_cate_image($pcsn);
             if ($image) {
                 return $image;
@@ -112,23 +112,152 @@ function get_cate_image($pcsn = '0')
     }
 }
 
-//熱門影片
-function hot_media()
+// 寫入型動作共用：限 POST 並驗 token
+function chk_post_token()
 {
-    global $xoopsDB;
+    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
+    Utility::xoops_security_check();
+}
 
-    $sql    = 'SELECT a.`psn`, a.`pcsn`, a.`title`, a.`counter`, b.`title` FROM `' . $xoopsDB->prefix('tad_player') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_player_cate') . '` AS b ON a.`pcsn`=b.`pcsn` ORDER BY a.`counter` DESC LIMIT 0,10';
-    $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+// 前台寫入前檢查：限 POST、驗 token、目標分類需有發表權限（0＝未分類，維持原本可存）
+// $pcsn 必須取自 $_POST，與寫入函式用同一個值（Request::getInt 讀 $_REQUEST，Cookie 可能覆蓋）
+// $keep_pcsn：編輯時影片目前所在分類，即使擁有者已無該分類發表權也可維持不動，但不能在其下建新分類（new_pcsn）
+function chk_upload_write($pcsn = 0, $keep_pcsn = 0)
+{
+    global $upload_powers, $tad_player_adm;
 
-    $i = 0;
-    while (list($psn, $pcsn, $title, $counter, $cate_title) = $xoopsDB->fetchRow($result)) {
-        $hot_media[$i]['psn']     = $psn;
-        $hot_media[$i]['title']   = $title;
-        $hot_media[$i]['counter'] = $counter;
-        $i++;
+    chk_post_token();
+
+    $pcsn    = (int) $pcsn;
+    $new_sub = '' !== trim((string) ($_POST['new_pcsn'] ?? '')) && _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn'];
+    $keep    = $pcsn === (int) $keep_pcsn && !$new_sub;
+    // 新分類掛在根層級（pcsn=0）只限模組管理員
+    if (0 === $pcsn && $new_sub && !$tad_player_adm) {
+        redirect_header('index.php', 3, _MD_TADPLAYER_NO_UPLOAD_POWER);
+    }
+    if (0 !== $pcsn && !$keep && !in_array($pcsn, (array) $upload_powers)) {
+        redirect_header('index.php', 3, _MD_TADPLAYER_NO_UPLOAD_POWER);
+    }
+}
+
+// 純文字欄位（標題、作者、分類名）存入前完整跳脫；編輯表單以 value 原樣輸出，瀏覽器解碼後回送，來回一致
+// ponytail: 入口跳脫一次涵蓋所有樣板／區塊輸出點；既有舊資料不會被回溯清理。
+// 純文字出口（JSON、meta、核心搜尋）要先 htmlspecialchars_decode()
+function tp_text($str = '')
+{
+    return htmlspecialchars(trim((string) $str), ENT_QUOTES, 'UTF-8');
+}
+
+// 影片說明（CKEditor HTML）以 XOOPS 內建 HTMLPurifier 過濾：
+// 保留常見內嵌（YouTube／Vimeo／Google 文件與雲端硬碟／Facebook，含 http 與 // 開頭）、
+// allowfullscreen、target、id、貼上的 data: 圖片，以及 HTML5 video／audio
+function tp_purify($html = '')
+{
+    $config = \HTMLPurifier_Config::createDefault();
+    $config->set('Cache.DefinitionImpl', null);
+    $config->set('HTML.DefinitionID', 'tad_player_content');
+    $config->set('HTML.DefinitionRev', 1);
+    $config->set('HTML.SafeIframe', true);
+    $config->set('URI.SafeIframeRegexp', '%^(https?:)?//(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/|docs\.google\.com/|drive\.google\.com/|(www\.)?facebook\.com/plugins/)%');
+    $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true, 'data' => true]);
+    $config->set('Attr.AllowedFrameTargets', ['_blank', '_self']);
+    $config->set('Attr.EnableID', true);
+    if ($def = $config->maybeGetRawHTMLDefinition()) {
+        $def->addAttribute('iframe', 'allowfullscreen', 'Bool');
+        $media = ['src' => 'URI', 'controls' => 'Bool', 'width' => 'Length', 'height' => 'Length', 'preload' => 'Enum#auto,metadata,none', 'loop' => 'Bool', 'muted' => 'Bool'];
+        $def->addElement('video', 'Block', 'Optional: (source, Flow) | (Flow, source) | Flow', 'Common', $media + ['poster' => 'URI']);
+        $def->addElement('audio', 'Block', 'Optional: (source, Flow) | (Flow, source) | Flow', 'Common', $media);
+        $def->addElement('source', 'Block', 'Flow', 'Common', ['src' => 'URI', 'type' => 'Text']);
     }
 
-    return $hot_media;
+    return (new \HTMLPurifier($config))->purify((string) $html);
+}
+
+// 只接受 http(s) 網址，且主機是本站或解析後全為公網 IP，擋 SSRF（file://、內網、169.254.x.x 等）
+// ponytail: 檢查與實際請求間仍有 DNS rebinding 空窗；要完全封住需改由檢查過的 IP 直連。
+// 校內其他內網主機的圖片網址會被擋；需要時再加白名單設定
+function tp_public_url($url = '')
+{
+    $url    = trim((string) $url);
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    $host   = strtolower((string) parse_url($url, PHP_URL_HOST));
+    if (!in_array($scheme, ['http', 'https'], true) || '' === $host || !filter_var($url, FILTER_VALIDATE_URL)) {
+        return '';
+    }
+    if ($host === strtolower((string) parse_url(XOOPS_URL, PHP_URL_HOST))) {
+        return $url;
+    }
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    if (empty($ips)) {
+        return '';
+    }
+    foreach ($ips as $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return '';
+        }
+    }
+
+    return $url;
+}
+
+// 影片位址：外部連結限 http(s)，其餘視為本機檔名只取 basename
+// 不合法的網址（rtmp://、// 開頭等）中止並提示，不默默改寫
+function tp_location($location = '')
+{
+    $location = trim((string) $location);
+    if (false !== strpos($location, '://') or 0 === strpos($location, '//')) {
+        $scheme = strtolower((string) parse_url($location, PHP_URL_SCHEME));
+        if (!in_array($scheme, ['http', 'https'], true) or !filter_var($location, FILTER_VALIDATE_URL)) {
+            redirect_header('uploads.php', 5, _MD_TADPLAYER_LOCATION_INVALID);
+        }
+
+        return $location;
+    }
+
+    return basename($location);
+}
+
+// YouTube 網址：取出 ID 並重組成標準網址（VideoJs 會把 ID 原樣放進 JS 字串）
+// 有填卻解析不出 ID 時中止並提示，不默默存成空值
+function tp_youtube($url = '')
+{
+    $url = trim((string) $url);
+    if ('' === $url) {
+        return '';
+    }
+    $id = Tools::getYTid($url);
+    if ('' === $id) {
+        redirect_header('uploads.php', 5, _MD_TADPLAYER_YOUTUBE_INVALID);
+    }
+
+    return "https://www.youtube.com/watch?v={$id}";
+}
+
+// 影片是否可由目前使用者修改、刪除：上傳者本人或模組管理員
+function can_edit_video($file = [])
+{
+    global $xoopsUser, $tad_player_adm;
+
+    return $tad_player_adm or (is_object($xoopsUser) and !empty($file) and (int) $file['uid'] === (int) $xoopsUser->uid());
+}
+
+// 目前使用者能否觀看影片：所屬分類有觀看權，且影片的 enable_group 為空或與使用者群組有交集
+function can_view_video($file = [])
+{
+    return Tools::can_view($file);
+}
+
+// 影片只限上傳者本人或模組管理員修改、刪除；回傳該筆資料
+function chk_video_owner($psn = 0)
+{
+    $file = Tools::get_tad_player((int) $psn);
+    if (empty($file) or !can_edit_video($file)) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
+
+    return $file;
 }
 
 //新增資料到tad_player_cate中
@@ -140,7 +269,7 @@ function add_tad_player_cate()
     }
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player_cate') . '` (`of_csn`, `title`, `enable_group`, `sort`) VALUES (?, ?, ?, ?)';
-    Utility::query($sql, 'issi', [$_POST['pcsn'], $_POST['new_pcsn'], '1', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'issi', [(int) $_POST['pcsn'], tp_text($_POST['new_pcsn']), '1', 0]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $pcsn = $xoopsDB->getInsertId();
@@ -156,7 +285,7 @@ function tad_player_get_all_news_cate($of_csn = 0, $code = 'big5')
     $result = Utility::query($sql, 'i', [$of_csn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $option = '';
-    while (list($pcsn, $title, $enable_group) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title, $enable_group) = $xoopsDB->fetchRow($result) ?: null) {
         $have_sub = tad_player_chk_cate_have_sub($pcsn);
         if ('utf8' === $code) {
             $title = Utility::to_utf8($title);
@@ -180,7 +309,7 @@ function tad_player_chk_cate_have_sub($pcsn = 0)
     $sql    = 'SELECT `pcsn` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=?';
     $result = Utility::query($sql, 'i', [$pcsn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADPLAYER_DB_SELECT_ERROR1);
 
-    while (list($sub_pcsn) = $xoopsDB->fetchRow($result)) {
+    while (list($sub_pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         if (!empty($sub_pcsn)) {
             return true;
         }
@@ -192,27 +321,38 @@ function tad_player_chk_cate_have_sub($pcsn = 0)
 //刪除tad_player某筆資料資料
 function delete_tad_player($psn = '')
 {
-    global $xoopsDB, $isUploader, $tad_player_adm;
+    global $xoopsDB;
 
-    if (!$tad_player_adm and !$isUploader) {
+    // 查不到（例如已被其他分頁刪除）就略過，避免批次刪除中斷；權限不符才擋
+    $file = Tools::get_tad_player((int) $psn);
+    if (empty($file)) {
+        return;
+    }
+    if (!can_edit_video($file)) {
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
-
-    //刪除檔案
-    $file             = Tools::get_tad_player($psn);
-    $file['location'] = Utility::auto_charset($file['location'], false);
-    $file['image']    = Utility::auto_charset($file['location'], false);
-    unlink(Tools::_TAD_PLAYER_FLV_DIR . "{$psn}_{$file['location']}");
-    unlink(Tools::_TAD_PLAYER_IMG_DIR . "s_{$psn}.png");
-    unlink(Tools::_TAD_PLAYER_IMG_DIR . "{$psn}_{$file['image']}");
-    Tools::mk_list_json($file['pcsn']);
+    $psn = (int) $file['psn'];
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn`=?';
     Utility::query($sql, 'i', [$psn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+    //刪除檔案（location／image 皆來自資料庫，取 basename 避免路徑穿越）
+    $location = basename(Utility::auto_charset((string) $file['location'], false));
+    $paths    = [
+        Tools::_TAD_PLAYER_IMG_DIR . "s_{$psn}.png",
+        Tools::_TAD_PLAYER_IMG_DIR . "{$psn}.png",
+        Tools::_TAD_PLAYER_UPLOAD_DIR . "logo/{$psn}.png",
+        Tools::_TAD_PLAYER_FLV_DIR . "{$psn}_{$location}",
+    ];
+    foreach ($paths as $path) {
+        is_file($path) && unlink($path);
+    }
+    Tools::mk_list_json($file['pcsn']);
 }
 
 //取得分類下拉選單
-function get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $show_dot = '1', $optgroup = true, $kind = 'view')
+// $keep_pcsn：編輯中影片所在分類，發表模式下即使沒權限也列出並可選
+function get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $show_dot = '1', $optgroup = true, $kind = 'view', $keep_pcsn = 0)
 {
     global $xoopsDB;
     $dot = ('1' == $show_dot) ? str_repeat(_MD_TADPLAYER_BLANK, $level) : '';
@@ -221,7 +361,8 @@ function get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $show_dot 
     $sql    = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($count, $pcsn) = $xoopsDB->fetchRow($result)) {
+    $cate_count = [];
+    while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         $cate_count[$pcsn] = $count;
     }
 
@@ -233,17 +374,24 @@ function get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $show_dot 
     if ($kind) {
         $ok_cat = Tools::chk_cate_power($kind);
     }
-    while (list($pcsn, $title) = $xoopsDB->fetchRow($result)) {
-        if ($kind) {
-            if (!in_array($pcsn, $ok_cat)) {
-                continue;
+    while (list($pcsn, $title) = $xoopsDB->fetchRow($result) ?: null) {
+        // 發表模式下，目前選定的分類（編輯中影片所在分類）一律可選，避免無權限時被默默改成未分類
+        $is_current = ('upload' === $kind && $keep_pcsn && $keep_pcsn == $pcsn);
+        if ($kind && !$is_current && !in_array($pcsn, $ok_cat)) {
+            // 發表模式：上層沒權限仍要列出可發表的子分類，上層本身設為不可選
+            if ('upload' === $kind) {
+                $sub = get_tad_player_cate_option($pcsn, $level, $v, $show_dot, $optgroup, $kind, $keep_pcsn);
+                if ('' !== $sub) {
+                    $option .= "<option value='{$pcsn}' disabled>{$dot}{$title}</option>" . $sub;
+                }
             }
+            continue;
         }
 
         $selected = ($v == $pcsn) ? 'selected' : '';
         $counter  = (empty($cate_count[$pcsn])) ? 0 : $cate_count[$pcsn];
         $option .= "<option value='{$pcsn}' $selected >{$dot}{$title} ($counter)</option>";
-        $option .= get_tad_player_cate_option($pcsn, $level, $v, $show_dot, $optgroup, $kind);
+        $option .= get_tad_player_cate_option($pcsn, $level, $v, $show_dot, $optgroup, $kind, $keep_pcsn);
 
     }
 
@@ -258,7 +406,7 @@ function get_tad_player_cate_all()
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $data = [];
-    while (list($pcsn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         $data[$pcsn] = $title;
     }
 

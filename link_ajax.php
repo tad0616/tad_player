@@ -10,18 +10,17 @@ $xoopsLogger->activated = false;
 
 $url = Request::getUrl('url');
 
-$data['metaTags']['description']['value'] = $data['title'] = '';
-if (!empty($url)) {
-    $youtube_id         = Tools::getYTid($url);
-    $url                = "https://www.youtube.com/watch?v={$youtube_id}";
-    $data               = getUrlData($url);
-    $web['description'] = $data['metaTags']['description']['value'];
+// 解析不出 ID 就不對外連線；抓取失敗時各欄位回空字串
+$youtube_id = empty($url) ? '' : Tools::getYTid($url);
+if ('' !== $youtube_id) {
+    $data               = getUrlData("https://www.youtube.com/watch?v={$youtube_id}");
+    $web['description'] = $data['metaTags']['description']['value'] ?? '';
 
     $url           = "https://www.youtube.com/oembed?url=http://www.youtube.com/watch?v={$youtube_id}&format=json";
     $contents      = Utility::vita_get_url_content($url);
-    $ytb           = json_decode($contents, true);
-    $web['author'] = $ytb['author_name'];
-    $web['title']  = $ytb['title'];
+    $ytb           = json_decode((string) $contents, true) ?: [];
+    $web['author'] = $ytb['author_name'] ?? '';
+    $web['title']  = $ytb['title'] ?? '';
 
     echo json_encode($web);
 }

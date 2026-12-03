@@ -7,15 +7,17 @@ require_once dirname(__DIR__) . '/function.php';
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
+// 寫入只接受本站送出的 POST（排序、拖曳都由 TadTools 的 JS 以 $.post 送出，不帶 token）
+\XoopsModules\Tad_player\Tools::chk_admin_ajax();
 $sort = 1;
-foreach ($_POST['psn'] as $sn) {
+foreach ((array) ($_POST['psn'] ?? []) as $sn) {
     $sn = (int) $sn;
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `sort`=? WHERE `psn`=?';
-    Utility::query($sql, 'ii', [$sort, $sn]) or die(_TAD_SORT_FAIL . ' (' . date('Y-m-d H:i:s') . ')' . $sql);
+    Utility::query($sql, 'ii', [$sort, $sn]) or die(_TAD_SORT_FAIL . ' (' . date('Y-m-d H:i:s') . ')');
 
     $sort++;
 }
 
-Tools::mk_list_json($_GET['pcsn']);
+Tools::mk_list_json((int) ($_GET['pcsn'] ?? 0));
 
 echo _TAD_SORTED . '(' . date('Y-m-d H:i:s') . ')';

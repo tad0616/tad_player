@@ -25,7 +25,7 @@ function get_cate_options($pcsn = '', $def_psn = '')
 
     $main = "<option value=''>" . _MD_TADPLAYER_PICK_A_VIDEO . '</option>';
     $sort = 1;
-    while (list($psn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         $selected = $def_psn == $psn ? 'selected' : '';
         $main .= "<option value='$psn' $selected>{$sort}. {$title}</option>";
         $sort++;

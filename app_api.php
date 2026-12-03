@@ -42,7 +42,7 @@ function file_count()
     $sql = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($count, $pcsn) = $xoopsDB->fetchRow($result)) {
+    while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         $file_count[$pcsn] = $count;
     }
     return $file_count;
@@ -56,7 +56,7 @@ function cate_count()
     $sql = 'SELECT COUNT(*), `of_csn` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` GROUP BY `of_csn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($count, $of_csn) = $xoopsDB->fetchRow($result)) {
+    while (list($count, $of_csn) = $xoopsDB->fetchRow($result) ?: null) {
         $cate_count[$of_csn] = $count;
     }
 
@@ -73,15 +73,15 @@ function get_cates($of_csn = 0)
     $sql = 'SELECT `pcsn`,`of_csn`,`title`,`sort` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? AND (`enable_group`=\'\' OR `enable_group` LIKE \'%3%\') ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$of_csn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($pcsn, $of_csn, $title, $sort) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $of_csn, $title, $sort) = $xoopsDB->fetchRow($result) ?: null) {
         $cover = '';
         $cate['pcsn'] = (int) $pcsn;
-        $cate['title'] = $title;
+        $cate['title'] = htmlspecialchars_decode((string) $title, ENT_QUOTES); // JSON 純文字出口
         $cate['of_csn'] = (int) $of_csn;
         $cate['sort'] = (int) $sort;
         $cate['cover'] = cate_cover($pcsn);
-        $cate['dir_count'] = (int) $cate_count[$pcsn];
-        $cate['file_count'] = (int) $file_count[$pcsn];
+        $cate['dir_count'] = (int) ($cate_count[$pcsn] ?? 0);
+        $cate['file_count'] = (int) ($file_count[$pcsn] ?? 0);
         $cate['url'] = XOOPS_URL . "/modules/tad_player/index.php?pcsn={$pcsn}";
         $all_cates[] = $cate;
     }
@@ -100,7 +100,7 @@ function cate_cover($pcsn = '')
     $sql = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn` =? ORDER BY RAND() LIMIT 1';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    list($psn, $image) = $xoopsDB->fetchRow($result);
+    list($psn, $image) = $xoopsDB->fetchRow($result) ?: null;
 
     if (empty($psn)) {
         $sql = 'SELECT `psn`, `image` FROM `' . $xoopsDB->prefix('tad_player') . '` AS a
@@ -109,14 +109,14 @@ function cate_cover($pcsn = '')
         ORDER BY RAND() LIMIT 1';
         $result = Utility::query($sql, 'ii', [$pcsn, $pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        list($psn, $image) = $xoopsDB->fetchRow($result);
+        list($psn, $image) = $xoopsDB->fetchRow($result) ?: null;
     }
 
     return video_cover($psn, $image);
 }
 
 //封面
-function video_cover($psn = '', $image = '')
+function video_cover($psn = '', $image = '', $location = '')
 {
     global $xoopsDB;
 
@@ -127,7 +127,7 @@ function video_cover($psn = '', $image = '')
         $sql = 'SELECT `image` FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn` = ?';
         $result = Utility::query($sql, 'i', [$psn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        list($image) = $xoopsDB->fetchRow($result);
+        list($image) = $xoopsDB->fetchRow($result) ?: null;
     }
 
     if (substr($image, 0, 4) == 'http') {
@@ -163,7 +163,7 @@ function get_videos($pcsn)
 
     $data = $no_power = [];
     $i = 0;
-    while (list($psn, $new_pcsn, $location, $youtube, $title, $creator, $content, $image, $post_date, $counter, $enable_group, $cate_title, $of_csn) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $new_pcsn, $location, $youtube, $title, $creator, $content, $image, $post_date, $counter, $enable_group, $cate_title, $of_csn) = $xoopsDB->fetchRow($result) ?: null) {
         if (!empty($new_pcsn) and !in_array($new_pcsn, $ok_cat)) {
             $no_power[] = $psn;
         }
@@ -176,7 +176,7 @@ function get_videos($pcsn)
         }
 
         //整理影片圖檔
-        $pic = video_cover($psn, $image);
+        $pic = video_cover($psn, $image, $location);
 
         //無權限者，無連結
         $url = (is_array($no_power) and in_array($psn, $no_power)) ? '' : "play.php?psn={$psn}";
@@ -196,19 +196,26 @@ function get_videos($pcsn)
             $YTid = Tools::getYTid($youtube);
         }
 
-        if ($location) {
+        // 外部連結（http/https）原樣輸出，只有本機檔名才補上傳目錄
+        if ($location and 0 !== mb_strpos($location, 'http')) {
             $location = XOOPS_URL . "/uploads/tad_player/flv/{$psn}_{$location}";
         }
 
+        // 無觀看權限者：保留列表項目，但不給內容與影片位址（與 play.php 的權限一致）
+        if (in_array($psn, $no_power)) {
+            $content = $location = $youtube = $YTid = '';
+        }
+
         $data[$i]['psn'] = $psn;
-        $data[$i]['title'] = $title;
-        $data[$i]['creator'] = $creator;
+        // JSON 是純文字出口：還原存入時的 HTML 實體
+        $data[$i]['title'] = htmlspecialchars_decode((string) $img_title, ENT_QUOTES);
+        $data[$i]['creator'] = htmlspecialchars_decode((string) $creator, ENT_QUOTES);
         $data[$i]['content'] = $content;
         $data[$i]['cover'] = $pic;
         $data[$i]['location'] = $location;
         $data[$i]['youtube'] = $youtube;
         $data[$i]['YTid'] = $YTid;
-        $data[$i]['url'] = XOOPS_URL . '/modules/tad_player/play.php?psn=' . $psn;
+        $data[$i]['url'] = $url ? XOOPS_URL . '/modules/tad_player/' . $url : '';
         $data[$i]['post_date'] = $post_date;
         $data[$i]['counter'] = $counter;
         $i++;

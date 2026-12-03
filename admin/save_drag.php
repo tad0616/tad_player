@@ -6,6 +6,8 @@ require dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
+// 寫入只接受本站送出的 POST（排序、拖曳都由 TadTools 的 JS 以 $.post 送出，不帶 token）
+\XoopsModules\Tad_player\Tools::chk_admin_ajax();
 $of_csn = (int) (str_replace('node-_', '', $_POST['of_csn']));
 $pcsn = (int) (str_replace('node-_', '', $_POST['pcsn']));
 
@@ -28,7 +30,7 @@ function chk_cate_path($pcsn, $to_csn)
     $sql = 'SELECT `pcsn` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=?';
     $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($sub_csn) = $xoopsDB->fetchRow($result)) {
+    while (list($sub_csn) = $xoopsDB->fetchRow($result) ?: null) {
         if (chk_cate_path($sub_csn, $to_csn)) {
             return true;
         }

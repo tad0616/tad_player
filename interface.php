@@ -13,6 +13,7 @@ $interface_menu[_MD_TADPLAYER_INDEX] = 'index.php';
 $interface_icon[_MD_TADPLAYER_INDEX] = "fa-video-camera";
 
 $upload_powers = Tools::chk_cate_power('upload');
+$isUploader    = false;
 
 if (count($upload_powers) > 0 and isset($xoopsUser)) {
     $isUploader                           = true;

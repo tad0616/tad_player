@@ -21,13 +21,16 @@ $pcsn = Request::getInt('pcsn');
 switch ($op) {
     //新增資料
     case 'insert_tad_player':
+        chk_upload_write((int) ($_POST['pcsn'] ?? 0));
         $psn = insert_tad_player();
         header("location: play.php?psn=$psn");
         exit;
 
     //更新資料
     case 'update_tad_player':
-        update_tad_player($psn);
+        $file = chk_video_owner($psn);
+        chk_upload_write((int) ($_POST['pcsn'] ?? 0), $file['pcsn']);
+        update_tad_player($psn, $file);
         header("location: play.php?psn=$psn");
         exit;
 
@@ -64,7 +67,7 @@ function tad_player_form($psn = '', $pcsn = '')
 
     //抓取預設值
     if (!empty($psn)) {
-        $DBV = Tools::get_tad_player($psn);
+        $DBV = chk_video_owner($psn);
     } else {
         $DBV = [];
     }
@@ -84,7 +87,7 @@ function tad_player_form($psn = '', $pcsn = '')
     $CkEditor->setHeight(200);
     $editor = $CkEditor->render();
 
-    $cate_select = get_tad_player_cate_option(0, 0, $pcsn, 1, false, 'upload');
+    $cate_select = get_tad_player_cate_option(0, 0, $pcsn, 1, false, 'upload', $DBV['pcsn'] ?? 0);
 
     $logo_col = false;
 
@@ -93,6 +96,8 @@ function tad_player_form($psn = '', $pcsn = '')
     $group_arr     = $memberHandler->getGroupList();
     $xoopsTpl->assign('group_arr', $group_arr);
     $xoopsTpl->assign('enable_group', $enable_group);
+    // Smarty 5 不能把未註冊的 in_array 當修飾器，樣板改用鍵查詢
+    $xoopsTpl->assign('enable_checked', array_flip($enable_group));
 
     $op = (empty($psn)) ? 'insert_tad_player' : 'update_tad_player';
 
@@ -139,12 +144,16 @@ function tad_player_form($psn = '', $pcsn = '')
     $xoopsTpl->assign('editor', $editor);
     $xoopsTpl->assign('next_op', $op);
     $xoopsTpl->assign('psn', $psn);
+    Utility::token_form();
 }
 
 //新增資料到tad_player中
 function insert_tad_player()
 {
     global $xoopsDB, $xoopsUser;
+
+    // 先驗證 YouTube 網址，不合法時在建立任何資料（含新分類）之前就中止
+    $youtube = tp_youtube($_POST['youtube'] ?? '');
 
     if (!empty($_POST['new_pcsn']) and _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn']) {
         $pcsn = add_tad_player_cate();
@@ -153,21 +162,23 @@ function insert_tad_player()
     }
 
     $uid          = $xoopsUser->uid();
-    $enable_group = $_POST['enable_group'] ? implode(',', $_POST['enable_group']) : '';
+    $enable_group = empty($_POST['enable_group']) ? '' : implode(',', (array) $_POST['enable_group']);
 
     //$now=xoops_getUserTimestamp(time());
 
     if (empty($_FILES['location']['name']) and !empty($_POST['location'])) {
-        $location = (string) $_POST['location'];
+        $location = tp_location($_POST['location']);
     } else {
-        $location = $_FILES['location']['name'];
+        $location = basename((string) ($_FILES['location']['name'] ?? ''));
     }
     $location = mb_strtolower($location);
 
-    if (!empty($_POST['image'])) {
-        $image = (string) $_POST['image'];
-    } elseif (!empty($_POST['youtube'])) {
-        $youtube_id = Tools::getYTid($_POST['youtube']);
+    $image_url = tp_public_url($_POST['image'] ?? '');
+
+    if ('' !== $image_url) {
+        $image = $image_url;
+    } elseif ('' !== $youtube) {
+        $youtube_id = Tools::getYTid($youtube);
 
         $url      = "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={$youtube_id}&format=json";
         $contents = Utility::vita_get_url_content($url);
@@ -189,36 +200,36 @@ function insert_tad_player()
         $thumbnail_url = https://i4.ytimg.com/vi/3B4fyi-xXzo/hqdefault.jpg;
          */
         // $_POST['height'] = round(($ytb['height'] / $ytb['width']) * $_POST['width']);
-        $image = $ytb['thumbnail_url'];
+        // oEmbed 失敗（影片不公開、連不上）時 $ytb 是空陣列
+        $image = $ytb['thumbnail_url'] ?? '';
         if (empty($_POST['title'])) {
-            $_POST['title'] = $ytb['title'];
+            $_POST['title'] = $ytb['title'] ?? '';
         }
 
         if (empty($_POST['creator'])) {
-            $_POST['creator'] = $ytb['author_name'];
+            $_POST['creator'] = $ytb['author_name'] ?? '';
         }
     } else {
         $image = $_FILES['image']['name'];
     }
 
     if (!empty($_POST['title'])) {
-        $title = (string) $_POST['title'];
+        $title = tp_text($_POST['title']);
     } else {
-        $title = basename($location);
+        $title = tp_text(basename($location));
     }
 
-    $creator   = (string) $_POST['creator'];
-    $content   = (string) $_POST['content'];
+    $creator   = tp_text($_POST['creator'] ?? '');
+    $content   = (string) ($_POST['content'] ?? '');
     $content   = removeEmoji($content);
-    $content   = Wcag::amend($content);
-    $youtube   = (string) $_POST['youtube'];
-    $logo_name = (string) $_POST['logo_name'];
+    $content   = tp_purify(Wcag::amend($content));
+    $logo_name = basename((string) ($_POST['logo_name'] ?? ''));
     $image     = $image ? $image : '';
 
     $now = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_player') . '` (`pcsn`, `title`, `creator`, `location`, `image`, `info`, `uid`, `post_date`, `enable_group`, `counter`, `content`, `youtube`, `logo`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)';
-    Utility::query($sql, 'isssssisssss', [$pcsn, $title, $creator, $location, $image, $location, $uid, $now, $enable_group, $content, $youtube, $logo_name]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'isssssisssss', [$pcsn, $title, $creator, $location, $image, tp_text($location), $uid, $now, $enable_group, $content, $youtube, $logo_name]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $psn = $xoopsDB->getInsertId();
@@ -236,9 +247,9 @@ function insert_tad_player()
         $image      = "https://i3.ytimg.com/vi/{$youtube_id}/0.jpg";
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
         Utility::generateThumbnail($image, $pic_s_file, 480);
-    } elseif (!empty($_POST['image'])) {
+    } elseif ('' !== $image_url) {
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($_POST['image'], $pic_s_file, 480);
+        Utility::generateThumbnail($image_url, $pic_s_file, 480);
     }
 
     if (!empty($_FILES['logo']['name'])) {
@@ -251,9 +262,11 @@ function insert_tad_player()
 }
 
 //更新tad_player某一筆資料
-function update_tad_player($psn = '')
+function update_tad_player($psn = '', $file = [])
 {
     global $xoopsDB;
+
+    $youtube = tp_youtube($_POST['youtube'] ?? '');
 
     if (!empty($_POST['new_pcsn']) and _MD_TADPLAYER_NEW_PCSN != $_POST['new_pcsn']) {
         $pcsn = add_tad_player_cate();
@@ -261,26 +274,25 @@ function update_tad_player($psn = '')
         $pcsn = (int) $_POST['pcsn'];
     }
 
-    //上傳影片
-    if (!empty($_FILES['location']['name'])) {
-        upload_flv($psn, true);
-    }
+    // 封面預設沿用資料庫現值；表單回送的本機檔名（如 12.png）不是網址，不能因此清空
+    $image        = (string) $file['image'];
+    $posted_image = trim((string) ($_POST['image'] ?? ''));
 
     //上傳圖檔
     if (!empty($_FILES['image']['name'])) {
         upload_pic($psn, true);
-        $image = '';
-    } elseif (!empty($_POST['youtube'])) {
-        $youtube_id = Tools::getYTid($_POST['youtube']);
+        $image = "{$psn}.png";
+    } elseif ('' !== $youtube) {
+        $youtube_id = Tools::getYTid($youtube);
         $image      = "https://i3.ytimg.com/vi/{$youtube_id}/0.jpg";
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
         Utility::generateThumbnail($image, $pic_s_file, 480);
         // $image_sql = ", image = '{$image}'";
-    } elseif (!empty($_POST['image'])) {
+    } elseif ('' !== $posted_image && $posted_image !== $image && '' !== ($image_url = tp_public_url($posted_image))) {
+        // 只有使用者改了圖片網址才重新抓取（並做 SSRF 檢查）
         $pic_s_file = Tools::_TAD_PLAYER_IMG_DIR . 's_' . $psn . '.png';
-        Utility::generateThumbnail($_POST['image'], $pic_s_file, 480);
-        $image = $_POST['image'];
-        // $image_sql = ", image = '{$_POST['image']}'";
+        Utility::generateThumbnail($image_url, $pic_s_file, 480);
+        $image = $image_url;
     }
 
     // if (!empty($_POST['location'])) {
@@ -291,28 +303,37 @@ function update_tad_player($psn = '')
     //     $location_sql = '';
     // }
 
+    // 有換新檔時先保留舊位址，upload_flv() 成功後才改成實際存檔名並刪除舊檔
+    $new_file = !empty($_FILES['location']['name']);
+    $posted   = trim((string) ($_POST['location'] ?? ''));
+    // 沒改位址就保留原值（舊資料可能是 rtmp:// 等現已不接受的格式）
+    $location = ($new_file or $posted === (string) $file['location']) ? (string) $file['location'] : tp_location($posted);
+
     if (!empty($_POST['title'])) {
-        $title = (string) $_POST['title'];
+        $title = tp_text($_POST['title']);
     } else {
-        $title = basename($_POST['location']);
+        $title = tp_text(basename($new_file ? (string) $_FILES['location']['name'] : $location));
     }
 
-    $enable_group = empty($_POST['enable_group']) ? '' : (string) implode(',', $_POST['enable_group']);
+    $enable_group = empty($_POST['enable_group']) ? '' : (string) implode(',', (array) $_POST['enable_group']);
 
-    $creator   = (string) $_POST['creator'];
-    $content   = (string) $_POST['content'];
+    $creator   = tp_text($_POST['creator'] ?? '');
+    $content   = (string) ($_POST['content'] ?? '');
     $content   = removeEmoji($content);
-    $content   = Wcag::amend($content);
-    $location  = (string) $_POST['location'];
-    $youtube   = (string) $_POST['youtube'];
-    $logo_name = (string) $_POST['logo_name'];
-    $width     = (int) $_POST['width'];
-    $height    = (int) $_POST['height'];
+    $content   = tp_purify(Wcag::amend($content));
+    $logo_name = basename((string) ($_POST['logo_name'] ?? ''));
+    $width     = (int) ($_POST['width'] ?? 0);
+    $height    = (int) ($_POST['height'] ?? 0);
 
     //$now=xoops_getUserTimestamp(time());
     $now = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `pcsn`=?, `title`=?, `creator`=?, `location`=?, `youtube`=?, `image`=?, `post_date`=?, `enable_group`=?, `width`=?, `height`=? , `content`=?, `logo`=? WHERE `psn`=?';
     Utility::query($sql, 'isssssssiissi', [$pcsn, $title, $creator, $location, $youtube, $image, $now, $enable_group, $width, $height, $content, $logo_name, $psn]) or Utility::web_error($sql);
+
+    //上傳影片（在主 UPDATE 之後，才不會被覆寫回舊位址）
+    if ($new_file) {
+        upload_flv($psn, (string) $file['location']);
+    }
 
     if (!empty($_FILES['logo']['name'])) {
         upload_logo($psn);
@@ -323,8 +344,8 @@ function update_tad_player($psn = '')
     return $psn;
 }
 
-//上傳影片
-function upload_flv($psn = '', $update_sql = false)
+//上傳影片；$old_location 為 null 表示新增，字串表示更新（成功後刪除舊檔）
+function upload_flv($psn = '', $old_location = null)
 {
     global $xoopsDB;
     require_once XOOPS_ROOT_PATH . '/modules/tadtools/upload/class.upload.php';
@@ -332,23 +353,33 @@ function upload_flv($psn = '', $update_sql = false)
     ini_set('memory_limit', '50M');
     $flv_handle = new \Verot\Upload\Upload($_FILES['location'], 'zh_TW');
     if ($flv_handle->uploaded) {
-        $name                           = mb_substr($_FILES['location']['name'], 0, -4);
+        // 副檔名長度不固定（webm、m4a…），用 pathinfo 取主檔名
+        $name                           = pathinfo((string) $_FILES['location']['name'], PATHINFO_FILENAME);
         $flv_handle->file_safe_name     = false;
         $flv_handle->auto_create_dir    = true;
         $flv_handle->file_new_name_body = mb_strtolower("{$psn}_{$name}");
         $flv_handle->process(Tools::_TAD_PLAYER_FLV_DIR);
         if ($flv_handle->processed) {
+            // location 存實際檔名去掉 "{psn}_" 前綴，與播放、刪除時組出的路徑一致
+            $location = mb_substr((string) $flv_handle->file_dst_name, mb_strlen("{$psn}_"));
             $flv_handle->clean();
-            if ($update_sql) {
-                $sql = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `image`=? WHERE `psn`=?';
-                Utility::query($sql, 'si', [$_FILES['location']['name'], $psn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
+            $sql = 'UPDATE `' . $xoopsDB->prefix('tad_player') . '` SET `location`=? WHERE `psn`=?';
+            Utility::query($sql, 'si', [$location, $psn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+            $old_location = basename((string) $old_location);
+            if ('' !== $old_location && $old_location !== $location) {
+                $old_file = Tools::_TAD_PLAYER_FLV_DIR . "{$psn}_{$old_location}";
+                is_file($old_file) && unlink($old_file);
             }
 
             return true;
         }
-        $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn`=?';
-        Utility::query($sql, 'i', [$psn]) or Utility::web_error($sql, __FILE__, __LINE__);
+        // 只有新增失敗才刪掉剛建立的資料列；更新失敗保留原紀錄
+        if (null === $old_location) {
+            $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn`=?';
+            Utility::query($sql, 'i', [$psn]) or Utility::web_error($sql, __FILE__, __LINE__);
+        }
         redirect_header($_SERVER['PHP_SELF'], 3, 'Error:' . $flv_handle->error);
 
     }

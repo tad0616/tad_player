@@ -21,8 +21,8 @@ class Tools
         if (empty($psn)) {
             return;
         }
-        $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn`=' . $psn;
-        $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `psn`=?';
+        $result = Utility::query($sql, 'i', [(int) $psn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $data = $xoopsDB->fetchArray($result);
 
@@ -47,28 +47,15 @@ class Tools
     {
 
         if ('playlist' === $mode) {
-            $json = XOOPS_URL . "/uploads/tad_player/{$sn}_list.json";
-            if (!is_file(self::_TAD_PLAYER_UPLOAD_DIR . "{$sn}_list.json")) {
-                return;
-            }
-
-            $media = Utility::vita_get_url_content($json);
+            // 直接產生清單，不再經 HTTP 抓公開 JSON（受限分類已不寫檔）；呼叫端須先檢查分類觀看權
+            $media = (string) self::mk_list_json($sn);
             if ('null' === trim($media)) {
                 return;
             }
         } else {
             if (empty($file['location']) and !empty($file['youtube'])) {
-                $media      = $file['youtube'];
-                $youtube_id = self::getYTid($file['youtube']);
-                $url        = "https://www.youtube.com/oembed?url=http%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{$youtube_id}&format=json";
-                $contents   = Utility::vita_get_url_content($url);
-                $results    = json_decode($contents, false);
-                if (is_array($results)) {
-                    foreach ($results as $k => $v) {
-                        $$k = htmlspecialchars($v);
-                    }
-                }
-
+                // 原本在此抓 YouTube oembed，但 json_decode 回物件、is_array 永不成立，結果從未使用；移除以免每次播放都對外連線
+                $media = $file['youtube'];
             } elseif (0 === mb_strpos($file['location'], 'http')) {
                 $media = $file['location'];
             } else {
@@ -108,32 +95,39 @@ class Tools
     //抓取 Youtube ID
     public static function getYTid($ytURL = '')
     {
-        if (strpos($ytURL, 'https://youtu.be/') !== false) {
-            return substr($ytURL, 17);
+        // youtu.be/ID、watch?v=ID、/embed/ID、/shorts/ID、/live/ID，或直接貼 11 碼 ID；?si= 等分享參數自動略過
+        // 只會回傳 [A-Za-z0-9_-]{6,20} 或 ''：tp_youtube() 與 VideoJs（ID 原樣進 JS 字串）依賴這點，放寬前要先補跳脫
+        $ytURL = trim((string) $ytURL);
+        if (preg_match('~^[A-Za-z0-9_-]{11}$~', $ytURL)) {
+            return $ytURL;
         }
-        if (strpos($ytURL, 'http://youtu.be/') !== false) {
-            return substr($ytURL, 16);
+        // /embed/videoseries?list=... 是播放清單，不是影片 ID
+        if (preg_match('~(?:youtu\.be/|[?&]v=|/embed/|/shorts/|/live/)(?!videoseries\b)([A-Za-z0-9_-]{6,20})~', $ytURL, $m)) {
+            return $m[1];
         }
-        parse_str(parse_url($ytURL, PHP_URL_QUERY), $params);
 
-        return $params['v'];
+        return '';
     }
 
     //製作播放清單
     public static function mk_list_json($pcsn = '')
     {
         global $xoopsDB;
+        $pcsn = (int) $pcsn; // 會組進檔案路徑，擋 ../
 
         $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_player') . '` WHERE `pcsn`=? AND `enable_group`=\'\' ORDER BY `sort`';
         $result = Utility::query($sql, 'i', [$pcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $i = 0;
+        $json = null; // 無資料時維持輸出 "null"，play_code_player() 依此判斷
         while (false !== ($midia = $xoopsDB->fetchArray($result))) {
-            foreach ($midia as $k => $v) {
-                $$k = $v;
-            }
-
-            $title = htmlspecialchars($title);
+            $psn      = $midia['psn'];
+            $title    = htmlspecialchars((string) $midia['title'], ENT_QUOTES, 'UTF-8', false);
+            $image    = (string) $midia['image'];
+            $location = (string) $midia['location'];
+            $youtube  = (string) $midia['youtube'];
+            $content  = (string) $midia['content'];
+            $type     = '';
 
             if (0 === mb_strpos($image, 'http')) {
                 $image = basename($image);
@@ -194,35 +188,71 @@ class Tools
             $i++;
         }
 
-        $content = json_encode($json, 256);
+        // JSON_HEX_TAG：VideoJs 會把清單直接嵌進 <script>，防 </script> 跳脫
+        $content = json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 
         $main = Utility::to_utf8($content);
 
-        $main = str_replace('\\/', '/', $main);
-
         $filename = self::_TAD_PLAYER_UPLOAD_DIR . "{$pcsn}_list.json";
 
+        // 公開 JSON 含影片真實位址，訪客看不到的分類不寫檔（並清掉舊檔），播放時改由 PHP 依權限直接嵌入
+        $cate = self::get_tad_player_cate($pcsn);
+        if (!empty($cate['enable_group']) and !in_array((string) XOOPS_GROUP_ANONYMOUS, explode(',', $cate['enable_group']), true)) {
+            is_file($filename) && unlink($filename);
+
+            return $main;
+        }
+
         if (!$handle = fopen($filename, 'wb')) {
-            redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADPLAYER_CANT_OPEN, $filename));
+            redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADPLAYER_CANT_OPEN, basename($filename)));
         }
 
         if (false === fwrite($handle, $main)) {
-            redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADPLAYER_CANT_WRITE, $filename));
+            redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADPLAYER_CANT_WRITE, basename($filename)));
         }
         fclose($handle);
+
+        return $main;
+    }
+
+    // 目前使用者能否觀看影片：所屬分類有觀看權，且影片的 enable_group 為空或與使用者群組有交集（訪客以群組 3 比對）
+    public static function can_view($file = [])
+    {
+        global $xoopsUser;
+
+        if (empty($file)) {
+            return false;
+        }
+        if (!empty($file['pcsn']) and !in_array($file['pcsn'], self::chk_cate_power())) {
+            return false;
+        }
+        if (empty($file['enable_group'])) {
+            return true;
+        }
+        $user_group = $xoopsUser ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
+
+        return (bool) array_intersect(explode(',', $file['enable_group']), $user_group);
+    }
+
+    // 後台 AJAX 寫入（TadTools Ztree／排序 JS 不帶 token）：限 POST 且 Origin／Referer 須為本站，擋 CSRF
+    // ponytail: 改成帶 XOOPS_TOKEN_REQUEST 需動 TadTools 的 JS；屆時換成 Utility::xoops_security_check()
+    public static function chk_admin_ajax()
+    {
+        $from = $_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
+        if ('POST' !== $_SERVER['REQUEST_METHOD'] or '' === $from
+            or strtolower((string) parse_url($from, PHP_URL_HOST)) !== strtolower((string) parse_url(XOOPS_URL, PHP_URL_HOST))) {
+            exit;
+        }
     }
 
     //判斷某人在哪些類別中有觀看或發表(upload)的權利
     public static function chk_cate_power($kind = '')
     {
-        global $xoopsDB, $xoopsUser, $xoopsModule, $tad_player_adm;
+        global $xoopsDB, $xoopsUser, $tad_player_adm;
         $ok_cat = [];
-        if (!$xoopsModule) {
-            $modhandler  = xoops_gethandler('module');
-            $xoopsModule = $modhandler->getByDirname('tad_player');
-        }
         if (!empty($xoopsUser)) {
-            $module_id      = $xoopsModule->mid();
+            // 一律取 tad_player 自己的 mid：全域 $xoopsModule 在其他模組頁面指向別的模組，不能拿來判斷管理員，也不可改寫它
+            $module_id      = xoops_getHandler('module')->getByDirname('tad_player')->mid();
             $tad_player_adm = $xoopsUser->isAdmin($module_id);
             if ($tad_player_adm) {
                 $ok_cat[] = '0';
@@ -238,7 +268,7 @@ class Tools
         $sql    = 'SELECT `pcsn`, `' . $col . '` FROM `' . $xoopsDB->prefix('tad_player_cate') . '`';
         $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        while (list($pcsn, $power) = $xoopsDB->fetchRow($result)) {
+        while (list($pcsn, $power) = $xoopsDB->fetchRow($result) ?: null) {
 
             if ($tad_player_adm or (empty($power) && 'upload' != $kind)) {
                 $ok_cat[] = $pcsn;

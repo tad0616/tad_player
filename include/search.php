@@ -1,20 +1,28 @@
 <?php
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tad_player\Tools;
+if (!class_exists('XoopsModules\Tad_player\Tools')) {
+    require dirname(__DIR__) . '/preloads/autoloader.php';
+}
 
 function tad_player_search($queryarray, $andor, $limit, $offset, $userid)
 {
     global $xoopsDB;
 
+    $arr    = [];
+    $andor  = in_array(strtoupper((string) $andor), ['AND', 'OR'], true) ? strtoupper($andor) : 'AND';
+    $userid = (int) $userid;
     if (is_array($queryarray)) {
         foreach ($queryarray as $k => $v) {
-            $arr[$k] = $xoopsDB->escape($v);
+            // title、creator 以 HTML 實體存入，關鍵字比照轉換再比對
+            $arr[$k] = $xoopsDB->escape(htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'));
         }
         $queryarray = $arr;
     } else {
         $queryarray = [];
     }
 
-    $sql = 'SELECT psn,title,post_date,uid FROM ' . $xoopsDB->prefix('tad_player') . ' WHERE 1';
+    $sql = 'SELECT psn,pcsn,enable_group,title,post_date,uid FROM ' . $xoopsDB->prefix('tad_player') . ' WHERE 1';
     if (0 != $userid) {
         $sql .= ' AND uid=' . $userid . ' ';
     }
@@ -31,11 +39,14 @@ function tad_player_search($queryarray, $andor, $limit, $offset, $userid)
     $ret = [];
     $i = 0;
     while (false !== ($myrow = $xoopsDB->fetchArray($result))) {
-        if ($myrow['title']) {
+        // ponytail: 分頁後才過濾，受限影片多時單頁筆數會少於 $limit
+        if ($myrow['title'] and Tools::can_view($myrow)) {
             $ret[$i]['image'] = 'images/video.png';
             $ret[$i]['link'] = 'play.php?psn=' . $myrow['psn'];
-            $ret[$i]['title'] = $myrow['title'];
-            $ret[$i]['time'] = tadplayer_tnsday2ts($myrow['post_date']);
+            // 核心 search.php 會再跳脫，先還原存入時的 HTML 實體
+            $ret[$i]['title'] = htmlspecialchars_decode((string) $myrow['title'], ENT_QUOTES);
+            // post_date 新資料是 datetime 字串，舊資料可能是時間戳記
+            $ret[$i]['time'] = is_numeric($myrow['post_date']) ? (int) $myrow['post_date'] : (int) strtotime((string) $myrow['post_date']);
             $ret[$i]['uid'] = $myrow['uid'];
             $i++;
         }
@@ -44,13 +55,3 @@ function tad_player_search($queryarray, $andor, $limit, $offset, $userid)
     return $ret;
 }
 
-//轉換成時間戳記
-function tadplayer_tnsday2ts($day = '')
-{
-    $dd = explode(' ', $day);
-    $d = explode('-', $dd[0]);
-    $t = explode(':', $dd[1]);
-    $ts = mktime($t[0], $t[1], $t[2], $d['1'], $d['2'], $d['0']);
-
-    return $ts;
-}

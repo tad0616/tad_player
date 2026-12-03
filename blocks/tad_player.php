@@ -14,19 +14,23 @@ function tad_player($options)
     global $xoopsDB;
 
     if (empty($options[0])) {
-        $sql = 'SELECT * FROM ' . $xoopsDB->prefix('tad_player') . ' ORDER BY rand() LIMIT 0,1';
+        $sql = 'SELECT * FROM ' . $xoopsDB->prefix('tad_player') . ' ORDER BY rand() LIMIT 0,30';
     } elseif (0 === mb_strpos($options[0], 'pcsn')) {
         $sn = explode('_', $options[0]);
-        $sql = 'select * from ' . $xoopsDB->prefix('tad_player') . " where pcsn='{$sn[1]}' order by rand() limit 0,1";
+        $sql = 'select * from ' . $xoopsDB->prefix('tad_player') . " where pcsn='" . (int) ($sn[1] ?? 0) . "' order by rand() limit 0,30";
     } else {
         $psn = (int) $options[0];
         $sql = 'select * from ' . $xoopsDB->prefix('tad_player') . " where psn='$psn'";
     }
 
     $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
-    $file = $xoopsDB->fetchArray($result);
-
-    $file = Tools::get_tad_player($file['psn']);
+    // ponytail: 隨機取 30 筆挑第一部可看的；受限影片占多數時可能回空，屆時改用 SQL 過濾
+    do {
+        $file = $xoopsDB->fetchArray($result);
+    } while ($file and !Tools::can_view($file));
+    if (empty($file)) {
+        return ''; // 沒有影片（或指定的影片已刪除）
+    }
 
     $autoplay = $options[1] !== 'true' ? 'false' : 'true';
     $loop = $options[2] !== 'true' ? 'false' : 'true';
@@ -51,7 +55,7 @@ function tad_player_edit($options)
     $select = "<select name='options[0]' class='my-input'>
     <option value='0'>" . _MB_TADPLAYER_RANDOM_PLAY . '</option>';
     $old_pcsn = 0;
-    while (list($psn, $pcsn, $title, $cate_title) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $pcsn, $title, $cate_title) = $xoopsDB->fetchRow($result) ?: null) {
         $selected = ($options[0] == $psn) ? 'selected' : '';
 
         if ($old_pcsn != $pcsn) {

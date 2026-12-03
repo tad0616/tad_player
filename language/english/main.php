@@ -38,3 +38,8 @@ define('_MD_TADPLAYER_PICK_A_VIDEO', 'Please select the video which you want to 
 
 define('_MD_TADPLAYER_DB_SELECT_ERROR1', 'DB Select Error');
 define('_MD_TADPLAYER_INDEX', 'All videos');
+define('_MD_TADPLAYER_LOCATION_INVALID', 'Invalid media URL. Only http:// or https:// links are accepted. Nothing was saved.');
+define('_MD_TADPLAYER_YOUTUBE_INVALID', 'Unrecognized YouTube URL. Please paste a video URL or the 11-character video ID. Nothing was saved.');
+define('_MD_TADPLAYER_NO_UPLOAD_POWER', 'You are not authorized to upload videos!');
+define('_MD_TADPLAYER_ENABLE_GROUP_DESC', 'If no authorized group is checked, anyone can watch this video.');
+define('_MD_TADPLAYER_BATCH_UPLOAD', 'Batch import');

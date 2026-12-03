@@ -17,6 +17,9 @@ function tad_player_play_list($options)
     }
 
     $pcsn = (int) $options[0];
+    if (!in_array($pcsn, Tools::chk_cate_power())) {
+        return;
+    }
     $cate = Tools::get_tad_player_cate($options[0]);
     $autoplay = $options[1] !== 'true' ? 'false' : 'true';
     $loop = $options[2] !== 'true' ? 'false' : 'true';
@@ -95,7 +98,7 @@ function tp_block_get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $
     $sql = 'SELECT COUNT(*), `pcsn` FROM `' . $xoopsDB->prefix('tad_player') . '` GROUP BY `pcsn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($count, $pcsn) = $xoopsDB->fetchRow($result)) {
+    while (list($count, $pcsn) = $xoopsDB->fetchRow($result) ?: null) {
         $cate_count[$pcsn] = $count;
     }
 
@@ -103,7 +106,7 @@ function tp_block_get_tad_player_cate_option($of_csn = 0, $level = 0, $v = '', $
     $sql = 'SELECT `pcsn`, `title` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$of_csn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($pcsn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         $selected = ($v == $pcsn) ? 'selected' : '';
         $counter = (empty($cate_count[$pcsn])) ? 0 : $cate_count[$pcsn];
         $option .= "<option value='{$pcsn}' $selected >{$dot}{$title} ($counter)</option>";

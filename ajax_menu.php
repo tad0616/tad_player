@@ -1,7 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
-use XoopsModules\Tad_plyer\Tools;
+use XoopsModules\Tad_player\Tools;
 
 require_once __DIR__ . '/header.php';
 
@@ -11,7 +11,8 @@ $xoopsLogger->activated = false;
 
 $of_csn = Request::getInt('of_csn');
 $def_csn = Request::getInt('def_csn');
-$chk_view = Request::getInt('chk_view', 1);
+// 只有模組管理員能關閉權限過濾（後台分類選單用）；其他人一律套用觀看權限
+$chk_view = $tad_player_adm ? Request::getInt('chk_view', 1) : 1;
 $chk_up = Request::getInt('chk_up', 1);
 
 echo get_option($of_csn, $def_csn, $chk_view, $chk_up);
@@ -32,7 +33,7 @@ function get_option($of_csn = '', $def_csn = '', $chk_view = 1, $chk_up = 1)
     $option = '';
     $sql = 'SELECT `pcsn`, `title` FROM `' . $xoopsDB->prefix('tad_player_cate') . '` WHERE `of_csn`=? ORDER BY `sort`';
     $result = Utility::query($sql, 'i', [$of_csn]) or Utility::web_error($sql, __FILE__, __LINE__);
-    while (list($pcsn, $title) = $xoopsDB->fetchRow($result)) {
+    while (list($pcsn, $title) = $xoopsDB->fetchRow($result) ?: null) {
         if ($chk_view and is_array($ok_cat)) {
             if (!in_array($pcsn, $ok_cat)) {
                 continue;

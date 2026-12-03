@@ -38,7 +38,7 @@ class Update
         $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $log = '';
-        while (list($pcsn) = $xoopsDB->fetchRow($result)) {
+        while (list($pcsn) = $xoopsDB->fetchRow($result) ?: null) {
             Tools::mk_list_json($pcsn);
         }
     }
@@ -65,7 +65,7 @@ class Update
         $sql    = 'SELECT psn,location,image,post_date FROM ' . $xoopsDB->prefix('tad_player') . ' ORDER BY psn';
         $result = $xoopsDB->query($sql) or die($sql);
 
-        while (list($psn, $location, $image, $post_date) = $xoopsDB->fetchRow($result)) {
+        while (list($psn, $location, $image, $post_date) = $xoopsDB->fetchRow($result) ?: null) {
             //修正時間格式
             if (0 === mb_strpos($post_date, '20')) {
                 //$now=xoops_getUserTimestamp(strtotime($post_date));
@@ -163,7 +163,7 @@ class Update
         `rank_date` DATETIME NOT NULL,
         PRIMARY KEY (`col_name`,`col_sn`,`uid`)
         )';
-        $xoopsDB->queryF($sql);
+        $xoopsDB->queryF($sql) or Utility::web_error($sql);
     }
 
     //修正uid欄位
@@ -173,7 +173,7 @@ class Update
         $sql = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
         WHERE table_name = '" . $xoopsDB->prefix('tad_player') . "' AND COLUMN_NAME = 'uid'";
         $result     = $xoopsDB->query($sql);
-        list($type) = $xoopsDB->fetchRow($result);
+        list($type) = $xoopsDB->fetchRow($result) ?: null;
         if ('smallint' === $type) {
             return true;
         }
@@ -211,23 +211,24 @@ class Update
         //找出目前所有的樣板檔
         $sql = 'SELECT bid,name,visible,show_func,template FROM `' . $xoopsDB->prefix('newblocks') . "`
         WHERE `dirname` = 'tad_player' ORDER BY `func_num`";
-        $result = $xoopsDB->query($sql);
-        while (list($bid, $name, $visible, $show_func, $template) = $xoopsDB->fetchRow($result)) {
+        $result = $xoopsDB->query($sql) or Utility::web_error($sql);
+        while (list($bid, $name, $visible, $show_func, $template) = $xoopsDB->fetchRow($result) ?: null) {
             //假如現有的區塊和樣板對不上就刪掉
             if ($template != $tpl_file_arr[$show_func]) {
                 $sql = 'delete from ' . $xoopsDB->prefix('newblocks') . " where bid='{$bid}'";
-                $xoopsDB->queryF($sql);
+                $xoopsDB->queryF($sql) or Utility::web_error($sql);
 
                 //連同樣板以及樣板實體檔案也要刪掉
-                $sql = 'delete from ' . $xoopsDB->prefix('tplfile') . ' as a
-            left join ' . $xoopsDB->prefix('tplsource') . "  as b on a.tpl_id=b.tpl_id
-            where a.tpl_refid='$bid' and a.tpl_module='tad_player' and a.tpl_type='block'";
-                $xoopsDB->queryF($sql);
+                // MySQL 多表刪除須寫成 DELETE a, b FROM ...（原寫法語法錯誤、一直靜默失敗）
+                $sql = 'DELETE a, b FROM ' . $xoopsDB->prefix('tplfile') . ' AS a
+            LEFT JOIN ' . $xoopsDB->prefix('tplsource') . "  AS b ON a.tpl_id=b.tpl_id
+            WHERE a.tpl_refid='$bid' AND a.tpl_module='tad_player' AND a.tpl_type='block'";
+                $xoopsDB->queryF($sql) or Utility::web_error($sql);
             } else {
                 $sql = 'update ' . $xoopsDB->prefix('tplfile') . "
             set tpl_file='{$template}' , tpl_desc='{$tpl_desc_arr[$show_func]}'
             where tpl_refid='{$bid}'";
-                $xoopsDB->queryF($sql);
+                $xoopsDB->queryF($sql) or Utility::web_error($sql);
             }
         }
     }

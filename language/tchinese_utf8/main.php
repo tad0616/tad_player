@@ -36,3 +36,5 @@ define('_MD_TADPLAYER_UPLOAD_LOGO', '選擇或上傳浮水印：');
 define('_MD_TADPLAYER_AUTO_GET', '自動擷取');
 define('_MD_TADPLAYER_PICK_A_VIDEO', '請選擇欲觀看影片');
 define('_MD_TADPLAYER_INDEX', '所有影片');
+define('_MD_TADPLAYER_LOCATION_INVALID', '影片網址格式不符，只接受 http:// 或 https:// 開頭的連結，資料未儲存。');
+define('_MD_TADPLAYER_YOUTUBE_INVALID', '無法辨識的 YouTube 網址，請貼上影片網址或 11 碼影片 ID，資料未儲存。');

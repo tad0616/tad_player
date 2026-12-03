@@ -1,6 +1,7 @@
 <{if $block|default:false}>
   <{foreach from=$block item=video}>
-    <{if $video.mode}>
+    <{* 模式 '0'（僅文字）在 if 中為 false，要用 isset 判斷 *}>
+    <{if isset($video.mode) && $video.mode !== ''}>
       <{include file="$xoops_rootpath/modules/tad_player/templates/blocks/sub_block_mode_`$video.mode`.tpl"}>
     <{else}>
       <{include file="$xoops_rootpath/modules/tad_player/templates/blocks/sub_block_mode_1.tpl"}>

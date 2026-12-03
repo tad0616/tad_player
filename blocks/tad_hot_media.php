@@ -16,7 +16,7 @@ function tad_hot_media($options)
     $i = 0;
     $block = [];
 
-    while (list($psn, $title, $creator, $location, $image, $info, $uid, $post_date, $enable_group, $counter) = $xoopsDB->fetchRow($result)) {
+    while (list($psn, $title, $creator, $location, $image, $info, $uid, $post_date, $enable_group, $counter) = $xoopsDB->fetchRow($result) ?: null) {
         $block[$i]['psn'] = $psn;
         $block[$i]['title'] = $title;
         $block[$i]['location'] = $location;

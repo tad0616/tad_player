@@ -1,5 +1,9 @@
 <div class="container-fluid">
+    <{* 分類表單模式下不開外層表單，避免與分類 <form> 巢狀 *}>
+    <{if $now_op!="tad_player_cate_form"}>
     <form action="main.php" method="post" class="form-horizontal" role="form">
+        <{$token_form|default:''}>
+    <{/if}>
         <div class="row">
             <div class="col-sm-3">
                 <div style="max-height: 300px; overflow: auto;">
@@ -79,7 +83,7 @@
                             <div style="margin-top: 10px;">
                                 <a href="main.php?op=mk_list_json&pcsn=<{$pcsn|default:''}>" class="btn btn-success"><{$smarty.const._MA_TADPLAYER_MK_JSON}></a>
                                 <a href="main.php?op=mk_thumb&pcsn=<{$pcsn|default:''}>" class="btn btn-info"><{$smarty.const._MA_TADPLAYER_MK_THUMBS}></a>
-                                <a href="javascript:delete_tad_player_cate_func(<{$cate.pcsn}>);" class="btn btn-danger <{if $cate_count.$pcsn > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
+                                <a href="javascript:delete_tad_player_cate_func(<{$cate.pcsn}>);" class="btn btn-danger <{if ($cate_count.$pcsn|default:0) > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
                                 <a href="main.php?op=tad_player_cate_form&pcsn=<{$pcsn|default:''}>" class="btn btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
                             </div>
                         </div>
@@ -112,7 +116,7 @@
                             $('#'+menu_name+num).html("<option value=''>/</option>"+data);
                         });
 
-                        $('.'+menu_name).on('change', function(){
+                        $('.'+menu_name).off('change').on('change', function(){
                         var menu_id= $(this).prop('id');
                         var len=menu_id.length-1;
                         var next_num = Number(menu_id.charAt(len))+1
@@ -176,6 +180,7 @@
                             <input type="hidden" name="sort" value="<{$sort|default:''}>">
                             <input type="hidden" name="pcsn" value="<{$pcsn|default:''}>">
                             <input type="hidden" name="op" value="<{$op|default:''}>">
+                            <{$token_form|default:''}>
                             <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
                             </div>
                         </div>
@@ -258,5 +263,7 @@
                 <{/if}>
             </div>
         </div>
+    <{if $now_op!="tad_player_cate_form"}>
     </form>
+    <{/if}>
 </div>

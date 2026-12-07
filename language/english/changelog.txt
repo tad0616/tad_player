@@ -1,4 +1,4 @@
-Tad Player 4.2 (released 2026-12-03)
+Tad Player 4.2 (released 2026-12-07)
 ====================================
 1. Fixed incorrect data when using YouTube short URLs.
 2. Support PHP 8.5, Smarty 5 and jQuery 4, fixed various warning messages
@@ -13,6 +13,7 @@ Tad Player 4.2 (released 2026-12-03)
 11. Fixed errors caused by missing constants in the English language pack
 12. Template accessibility improvements and Bootstrap 5 layout adjustments
 13. Added table indexes for sorting to improve query performance
+14. Fixed the "Class HTMLPurifier_Config not found" error when uploading videos on XOOPS 2.5.x
 
 Tad Player 4.1 (released 2025-06-24)
 ====================================

@@ -158,6 +158,21 @@ function tp_text($str = '')
 // allowfullscreen、target、id、貼上的 data: 圖片，以及 HTML5 video／audio
 function tp_purify($html = '')
 {
+    // XOOPS 2.5.x 不一定會自動載入 HTMLPurifier，先找 xoops_lib 內的套件
+    if (!class_exists('HTMLPurifier_Config')) {
+        foreach (['XOOPS_PATH', 'XOOPS_TRUST_PATH'] as $const) {
+            $auto = defined($const) ? constant($const) . '/vendor/ezyang/htmlpurifier/library/HTMLPurifier.auto.php' : '';
+            if ('' !== $auto && is_file($auto)) {
+                require_once $auto;
+                break;
+            }
+        }
+    }
+    // 仍沒有 HTMLPurifier 時，改用 Xmf 的 FilterInput（黑名單模式）移除 script、iframe、on* 等危險標籤與屬性
+    if (!class_exists('HTMLPurifier_Config')) {
+        return \Xmf\FilterInput::getInstance([], [], 1, 1, 1)->process((string) $html);
+    }
+
     $config = \HTMLPurifier_Config::createDefault();
     $config->set('Cache.DefinitionImpl', null);
     $config->set('HTML.DefinitionID', 'tad_player_content');

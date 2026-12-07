@@ -168,9 +168,12 @@ function tp_purify($html = '')
             }
         }
     }
-    // 仍沒有 HTMLPurifier 時，改用 Xmf 的 FilterInput（黑名單模式）移除 script、iframe、on* 等危險標籤與屬性
+    // 仍沒有 HTMLPurifier 時，改用 Xmf 的 FilterInput 白名單模式：只保留基本排版標籤與屬性（內嵌 iframe、style 會被移除）
     if (!class_exists('HTMLPurifier_Config')) {
-        return \Xmf\FilterInput::getInstance([], [], 1, 1, 1)->process((string) $html);
+        $tags  = ['p', 'br', 'hr', 'b', 'strong', 'i', 'em', 'u', 's', 'sub', 'sup', 'span', 'div', 'blockquote', 'pre', 'code', 'ul', 'ol', 'li', 'a', 'img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'figure', 'figcaption'];
+        $attrs = ['href', 'src', 'alt', 'title', 'width', 'height', 'colspan', 'rowspan', 'target', 'class'];
+
+        return \Xmf\FilterInput::getInstance($tags, $attrs, 0, 0, 1)->process((string) $html);
     }
 
     $config = \HTMLPurifier_Config::createDefault();
